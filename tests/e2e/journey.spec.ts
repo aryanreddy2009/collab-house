@@ -1,0 +1,99 @@
+import { spawn, type ChildProcess } from "node:child_process";
+import { expect, test, type Page } from "@playwright/test";
+import { Pool } from "pg";
+
+/** Runs the built site against an empty test database and walks through it as a creator and a brand. */
+const DATABASE_URL = process.env.TEST_DATABASE_URL ?? "postgres://postgres@127.0.0.1:5433/collab_test";
+let server: ChildProcess, log = "";
+const pool = new Pool({ connectionString: DATABASE_URL });
+test.describe.configure({ mode: "serial" });
+
+test.beforeAll(async () => {
+  expect(DATABASE_URL).toContain("_test");
+  await pool.query(`truncate "user", action_limit, rate_limit, verification cascade`);
+  server = spawn("node_modules/.bin/next", ["start", "-p", "3100"], { env: { ...process.env, DATABASE_URL, SITE_URL: "http://localhost:3100", AUTH_SECRET: "e2e-only-secret-e2e-only-secret-00", RAZORPAY_KEY_ID: "" } });
+  for (const out of [server.stdout!, server.stderr!]) out.on("data", (d) => { log += d; });
+  await expect.poll(() => fetch("http://localhost:3100/healthz").then((r) => r.status, () => 0), { timeout: 20_000 }).toBe(200);
+});
+test.afterAll(async () => { server.kill(); await pool.end(); });
+
+const problems: string[] = [];
+const watch = (p: Page) => { p.on("console", (m) => { if (/Content Security Policy|Hydration|hydrat/i.test(m.text())) problems.push(m.text()); }); p.on("pageerror", (e) => problems.push(String(e))); };
+const shot = (p: Page, name: string) => process.env.SHOTS ? p.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true }) : null;
+
+test("a creator and a brand meet, agree and stay private", async ({ browser }) => {
+  const c = await (await browser.newContext()).newPage(), b = await (await browser.newContext()).newPage();
+  watch(c); watch(b);
+
+  // The creator joins by phone.
+  await c.goto("/login"); await c.getByRole("button", { name: "Phone number" }).click();
+  await c.getByLabel("Mobile number").fill("98765 43210"); await c.getByRole("button", { name: "Send code" }).click();
+  await expect.poll(() => log.match(/to=\+919876543210 code=(\d{6})/)?.[1]).toBeTruthy();
+  await c.getByLabel("Code sent to").fill("000000"); await c.getByRole("button", { name: "Confirm code" }).click();
+  await expect(c.getByRole("alert").filter({ hasText: /\w/ })).toBeVisible();
+  await c.getByLabel("Code sent to").fill(log.match(/to=\+919876543210 code=(\d{6})/)![1]!); await c.getByRole("button", { name: "Confirm code" }).click();
+  await c.waitForURL("**/welcome"); await c.getByRole("link", { name: "Continue as a creator" }).click();
+  await c.getByLabel("Name shown").fill("Asha Test"); await c.locator("[name=kind]").selectOption("model");
+  await c.getByLabel("Headline").fill("Runway and print, based in Pune"); await c.getByLabel("City").fill("Pune"); await c.locator("[name=state]").selectOption("Maharashtra");
+  await c.getByLabel("Lowest price").fill("43217"); await c.getByLabel("Highest price").fill("87653");
+  await c.getByLabel("Profile link 1").fill("https://www.instagram.com/example"); await c.getByLabel("Followers 1").fill("52000");
+  await c.getByLabel("Hindi").check(); await c.getByLabel("Reel or short video").check();
+  await c.getByLabel(/18 or over/).check();
+  await c.getByRole("button", { name: "Create my profile" }).click();
+  await expect(c.getByText("Choose at least one topic")).toBeVisible();
+  await expect(c.getByLabel("Name shown")).toHaveValue("Asha Test"); // nothing typed is lost
+  await c.getByLabel("Fashion", { exact: true }).check(); await c.getByRole("button", { name: "Create my profile" }).click();
+  await c.waitForURL("**/dashboard"); await shot(c, "creator-dashboard");
+
+  // The brand joins by email and confirms the address.
+  await b.goto("/login?new=1"); await b.getByLabel("Email", { exact: true }).fill("brand@example.com"); await b.getByLabel("Password").fill("a-long-password-1");
+  await b.getByRole("button", { name: "Join with email" }).click(); await expect(b.getByText("Check your email")).toBeVisible();
+  await b.goto(log.match(/to=brand@example\.com[\s\S]*?(http:\/\/localhost:3100\S+)/)![1]!);
+  await b.waitForURL("**/welcome"); await b.getByRole("link", { name: "Continue as a brand" }).click();
+  await b.getByLabel("Brand name").fill("Test Threads"); await b.locator("[name=industry]").selectOption("Fashion and apparel");
+  await b.getByLabel("City").fill("Pune"); await b.locator("[name=state]").selectOption("Maharashtra"); await b.getByLabel(/18 or over/).check();
+  await b.getByRole("button", { name: "Create my profile" }).click(); await b.waitForURL("**/dashboard");
+
+  // Everything the brand's browser receives from here on is searched for the private price.
+  const bodies: Promise<string>[] = [];
+  b.on("response", (r) => { if (r.url().startsWith("http://localhost:3100")) bodies.push(r.text().catch(() => "")); });
+  await b.goto("/creators?budget=25000"); await expect(b.getByText("No creators match")).toBeVisible();
+  await b.goto("/creators?budget=50000&city=pune&kind=model"); await b.getByRole("link", { name: "Asha Test" }).click();
+  await b.waitForURL("**/creators/asha-test-*"); await b.locator("[name=collabType]").selectOption("reel"); await b.getByLabel("Title").fill("Festive reels"); await b.getByLabel("Brief").fill("Three reels over two weeks, used on our own page.");
+  await b.getByLabel("Your offer").fill("30000"); await b.getByRole("button", { name: "Send offer" }).click();
+  await b.waitForURL("**/deals/*"); const dealUrl = b.url(); await expect(b.getByText("₹30,299")).toBeVisible();
+
+  await c.goto(dealUrl); await expect(c.getByText("below your private lowest price")).toBeVisible();
+  await c.getByLabel("Or name another price").fill("50000"); await c.getByRole("button", { name: "Send new price" }).click();
+  await expect(c.getByText("Waiting for their answer")).toBeVisible(); await expect(c.getByText("₹47,500")).toBeVisible();
+
+  await b.reload(); await b.getByRole("button", { name: "Pay it for them" }).click(); await expect(b.getByText("₹52,799")).toBeVisible();
+  await b.getByLabel(/I understand this agreement/).check(); await b.getByRole("button", { name: "Accept ₹50,000" }).click();
+  await expect(b.getByText("Agreed, ready for you to pay")).toBeVisible(); await b.getByRole("button", { name: "Pay ₹52,799" }).click();
+  await expect(b.getByText("not switched on yet")).toBeVisible();
+  await b.getByLabel("Your message").fill("<script>alert(1)</script> hello"); await b.getByRole("button", { name: "Send message" }).click();
+  await expect(b.locator(".msg")).toContainText("<script>alert(1)</script> hello"); await shot(b, "deal-brand");
+  await c.reload(); await expect(c.getByText("Paid by the brand")).toBeVisible();
+  expect((await Promise.all(bodies)).join("\n")).not.toMatch(/43217|87653|43,217|87,653/);
+
+  // Someone else cannot open the deal, and pages that need an account send visitors away.
+  const x = await (await browser.newContext()).newPage(); watch(x);
+  await x.goto(dealUrl); await expect(x).toHaveURL(/login/); await x.goto("/admin"); await expect(x.getByText("We cannot find that page")).toBeVisible();
+  const html = await (await x.request.get(b.url().replace(/deals.*/, "creators?budget=50000"))).text();
+  expect(html).toContain("budget filter is not applied"); expect(html).not.toMatch(/43217|9876543210|brand@example/);
+  for (const path of ["/", "/campaigns", "/brands", "/premium", "/terms", "/privacy", "/refunds", "/contact", "/login"]) expect((await x.goto(path))!.status()).toBe(200);
+  await x.setViewportSize({ width: 375, height: 800 });
+  for (const path of ["/", "/creators", "/login", "/premium", "/terms", "/contact"]) { await x.goto(path); expect(await x.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(375); }
+
+  // Deleting the account removes the profile.
+  await b.goto(dealUrl); await b.getByRole("button", { name: "Cancel deal" }).click(); await expect(b.getByRole("strong")).toHaveText("Cancelled");
+  await c.goto("/settings"); await c.getByLabel("Type DELETE").fill("DELETE"); await c.getByRole("button", { name: "Delete my account" }).click(); await c.waitForURL("**/?deleted=1");
+  expect((await pool.query("select 1 from creator_rate")).rowCount).toBe(0);
+  expect(problems).toEqual([]);
+});
+
+test("sign-in slows down after repeated wrong passwords", async ({ request }) => {
+  const codes: number[] = [];
+  for (let i = 0; i < 12; i++) codes.push((await request.post("/api/auth/sign-in/email", { headers: { origin: "http://localhost:3100", "x-forwarded-for": "203.0.113.9" }, data: { email: "nobody@example.com", password: "wrong-password" } })).status());
+  expect(codes[0]).toBe(401); expect(codes.at(-1)).toBe(429);
+});
