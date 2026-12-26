@@ -98,7 +98,7 @@ test("sign-in slows down after repeated wrong passwords", async ({ request }) =>
   expect(codes[0]).toBe(401); expect(codes.at(-1)).toBe(429);
 });
 
-test("Google sign-in can only be started once and survives the trip", async ({ page }) => {
+test("Google sign-in survives the trip", async ({ page, playwright }) => {
   let starts = 0, state = "";
   page.on("request", (r) => { if (r.url().endsWith("/sign-in/social")) starts++; });
   // Google is never reached. An empty answer leaves the page where it is, as while a slow connection waits.
@@ -112,13 +112,20 @@ test("Google sign-in can only be started once and survives the trip", async ({ p
   const cookie = (await page.context().cookies()).find((c) => c.name.endsWith(".state"))!;
   expect(cookie.expires - Date.now() / 1000).toBeGreaterThan(500);
 
-  // The right state gets as far as checking the code with Google. A state from an older start is refused.
-  const back = async (s: string) => (await page.context().request.get(`/api/auth/callback/google?code=fake&state=${s}`, { maxRedirects: 0 })).headers().location;
-  const start = async () => new URL((await (await page.context().request.post("/api/auth/sign-in/social", { headers: { origin: "http://localhost:3100" }, data: { provider: "google", callbackURL: "/dashboard", errorCallbackURL: "/login" } })).json()).url).searchParams.get("state")!;
-  expect(await back(state)).not.toContain("state_mismatch");
-  const older = await start(); await start();
-  expect(await back(older)).toContain("state_mismatch");
+  // A finished trip gets as far as checking the code with Google, also when a newer one was started since.
+  const api = page.context().request;
+  const back = async (s: string, from = api) => (await from.get(`/api/auth/callback/google?code=fake&state=${s}`, { maxRedirects: 0 })).headers().location;
+  const start = async () => new URL((await (await api.post("/api/auth/sign-in/social", { headers: { origin: "http://localhost:3100" }, data: { provider: "google", callbackURL: "/dashboard", errorCallbackURL: "/login" } })).json()).url).searchParams.get("state")!;
+  expect(await back(state)).toContain("invalid_code");
+  const older = await start(), newer = await start();
+  expect(await back(older)).toContain("invalid_code"); expect(await back(newer)).toContain("invalid_code");
+  // Each can be used once, and only in the browser that started it.
+  expect(await back(older)).not.toContain("invalid_code");
+  const stolen = await start(), other = await playwright.request.newContext({ baseURL: "http://localhost:3100" });
+  expect(await back(stolen, other)).toContain("no_cookie");
+  await page.context().addCookies([{ name: `better-auth.state.${"x".repeat(16)}`, value: "x".repeat(32) + ".forged", url: "http://localhost:3100" }]);
+  expect(await back("x".repeat(32))).not.toContain("invalid_code");
   for (let i = 0; i < 6; i++) expect(await start()).toBeTruthy(); // ordinary retries are not locked out
   await page.goto("/login?error=state_mismatch");
-  await expect(page.getByText("started twice or took too long")).toBeVisible();
+  await expect(page.getByText("took too long")).toBeVisible();
 });
