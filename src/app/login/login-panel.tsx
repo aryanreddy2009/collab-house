@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
 
 type Methods = { email: boolean; phone: boolean; google: boolean; apple: boolean };
@@ -33,7 +33,23 @@ export function LoginPanel({ methods, startNew }: { methods: Methods; startNew: 
     setBusy(false);
   }
   const enter = () => { window.location.assign("/dashboard"); };
-  const social = (provider: "google" | "apple") => run(() => authClient.signIn.social({ provider, callbackURL: "/dashboard", errorCallbackURL: "/login" }), () => {});
+  // Each start replaces the cookie that proves this browser asked, so a second click would break the first.
+  // The buttons stay off until the browser has left for Google or Apple.
+  async function social(provider: "google" | "apple") {
+    setBusy(true); setError(null); setInfo(null);
+    try {
+      const { error: e } = await authClient.signIn.social({ provider, callbackURL: "/dashboard", errorCallbackURL: "/login" });
+      if (!e) return;
+      setError(explain(e));
+    } catch { setError("We could not reach the server. Check your connection and try again."); }
+    setBusy(false);
+  }
+  // Coming back with the Back button can restore this page as it was left, with the buttons off.
+  useEffect(() => {
+    const back = (e: PageTransitionEvent) => { if (e.persisted) setBusy(false); };
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
+  }, []);
 
   function email(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

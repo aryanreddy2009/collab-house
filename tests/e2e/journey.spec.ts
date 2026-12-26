@@ -11,7 +11,7 @@ test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => {
   expect(DATABASE_URL).toContain("_test");
   await pool.query(`truncate "user", action_limit, rate_limit, verification cascade`);
-  server = spawn("node_modules/.bin/next", ["start", "-p", "3100"], { env: { ...process.env, DATABASE_URL, SITE_URL: "http://localhost:3100", AUTH_SECRET: "e2e-only-secret-e2e-only-secret-00", RAZORPAY_KEY_ID: "" } });
+  server = spawn("node_modules/.bin/next", ["start", "-p", "3100"], { env: { ...process.env, DATABASE_URL, SITE_URL: "http://localhost:3100", AUTH_SECRET: "e2e-only-secret-e2e-only-secret-00", RAZORPAY_KEY_ID: "", GOOGLE_CLIENT_ID: "e2e", GOOGLE_CLIENT_SECRET: "e2e" } });
   for (const out of [server.stdout!, server.stderr!]) out.on("data", (d) => { log += d; });
   await expect.poll(() => fetch("http://localhost:3100/healthz").then((r) => r.status, () => 0), { timeout: 20_000 }).toBe(200);
 });
@@ -96,4 +96,29 @@ test("sign-in slows down after repeated wrong passwords", async ({ request }) =>
   const codes: number[] = [];
   for (let i = 0; i < 12; i++) codes.push((await request.post("/api/auth/sign-in/email", { headers: { origin: "http://localhost:3100", "x-forwarded-for": "203.0.113.9" }, data: { email: "nobody@example.com", password: "wrong-password" } })).status());
   expect(codes[0]).toBe(401); expect(codes.at(-1)).toBe(429);
+});
+
+test("Google sign-in can only be started once and survives the trip", async ({ page }) => {
+  let starts = 0, state = "";
+  page.on("request", (r) => { if (r.url().endsWith("/sign-in/social")) starts++; });
+  // Google is never reached. An empty answer leaves the page where it is, as while a slow connection waits.
+  await page.route("https://accounts.google.com/**", (r) => { state = new URL(r.request().url()).searchParams.get("state")!; return r.fulfill({ status: 204 }); });
+  await page.goto("/login");
+  const google = page.getByRole("button", { name: "Continue with Google" });
+  await google.click({ noWaitAfter: true });
+  await expect.poll(() => state).toBeTruthy();
+  await expect(google).toBeDisabled(); expect(starts).toBe(1);
+
+  const cookie = (await page.context().cookies()).find((c) => c.name.endsWith(".state"))!;
+  expect(cookie.expires - Date.now() / 1000).toBeGreaterThan(500);
+
+  // The right state gets as far as checking the code with Google. A state from an older start is refused.
+  const back = async (s: string) => (await page.context().request.get(`/api/auth/callback/google?code=fake&state=${s}`, { maxRedirects: 0 })).headers().location;
+  const start = async () => new URL((await (await page.context().request.post("/api/auth/sign-in/social", { headers: { origin: "http://localhost:3100" }, data: { provider: "google", callbackURL: "/dashboard", errorCallbackURL: "/login" } })).json()).url).searchParams.get("state")!;
+  expect(await back(state)).not.toContain("state_mismatch");
+  const older = await start(); await start();
+  expect(await back(older)).toContain("state_mismatch");
+  for (let i = 0; i < 6; i++) expect(await start()).toBeTruthy(); // ordinary retries are not locked out
+  await page.goto("/login?error=state_mismatch");
+  await expect(page.getByText("started twice or took too long")).toBeVisible();
 });

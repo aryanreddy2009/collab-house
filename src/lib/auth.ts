@@ -72,6 +72,9 @@ export const auth = betterAuth({
     window: 60,
     max: 100,
     customRules: {
+      // Only opens Google or Apple, where the password is checked. The default, 3 in 10 seconds, stops
+      // ordinary retries and people who share one mobile network address.
+      "/sign-in/social": { window: 60, max: 30 },
       "/sign-in/email": { window: 300, max: 10 },
       "/sign-up/email": { window: 3600, max: 10 },
       "/request-password-reset": { window: 3600, max: 5 },
@@ -82,6 +85,8 @@ export const auth = betterAuth({
   },
   advanced: {
     useSecureCookies: env.siteUrl.startsWith("https://"),
+    // Ten minutes to finish at Google or Apple, the same as the record kept in the database. The default is five.
+    cookies: { state: { attributes: { maxAge: 600 } } },
     ipAddress: { ipAddressHeaders: [env.ipHeader] },
   },
   databaseHooks: {
