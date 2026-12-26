@@ -11,7 +11,7 @@ databases:
 
 services:
   - type: web
-    name: influencer-brand-collab
+    name: collab-house
     runtime: node
     plan: free # launch: 0.5c-512mb or larger
     region: singapore
