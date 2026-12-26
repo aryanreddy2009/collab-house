@@ -25,25 +25,5 @@ services:
       - { key: DATABASE_URL, fromDatabase: { name: collab-db, property: connectionString } }
       - { key: AUTH_SECRET, generateValue: true }
       - { key: TRUSTED_IP_HEADER, value: cf-connecting-ip }
-      # Leave anything you do not have yet empty. That feature stays off until you fill it in.
-      - { key: SITE_URL, sync: false } # your own domain, once you have one
-      - { key: ADMIN_EMAILS, sync: false }
-      - { key: OPERATOR_NAME, sync: false }
-      - { key: OPERATOR_ADDRESS, sync: false }
-      - { key: SUPPORT_EMAIL, sync: false }
-      - { key: GRIEVANCE_OFFICER, sync: false }
-      - { key: RESEND_API_KEY, sync: false }
-      - { key: EMAIL_FROM, sync: false }
-      - { key: TWILIO_ACCOUNT_SID, sync: false }
-      - { key: TWILIO_AUTH_TOKEN, sync: false }
-      - { key: TWILIO_VERIFY_SERVICE_SID, sync: false }
-      - { key: GOOGLE_CLIENT_ID, sync: false }
-      - { key: GOOGLE_CLIENT_SECRET, sync: false }
-      - { key: APPLE_CLIENT_ID, sync: false }
-      - { key: APPLE_TEAM_ID, sync: false }
-      - { key: APPLE_KEY_ID, sync: false }
-      - { key: APPLE_PRIVATE_KEY, sync: false }
-      - { key: RAZORPAY_KEY_ID, sync: false }
-      - { key: RAZORPAY_KEY_SECRET, sync: false }
-      - { key: RAZORPAY_WEBHOOK_SECRET, sync: false }
-      - { key: RAZORPAY_PREMIUM_PLAN_ID, sync: false }
+      # Everything else (sign-in, email, SMS, payments, legal details) is added in the Render dashboard, under
+      # the service's Environment page. The names are in .env.example. Render keeps them when this file changes.

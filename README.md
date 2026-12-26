@@ -15,7 +15,8 @@ and are never sent to a browser other than the creator's own.
 
 1. Sign in to [Render](https://dashboard.render.com) with GitHub and give it access to this repository.
 2. Choose **New > Blueprint** and pick this repository. Render reads `render.yaml`.
-3. Fill in the values you have. A feature without its keys stays off, so you can add the rest later.
+3. Click **Deploy Blueprint**. Then add keys on the service's **Environment** page, with the names in `.env.example`.
+   A feature without its keys stays off, so you can add them one at a time.
    At least one way to sign in is needed: Google, Apple, email or phone.
 
 | Feature | Where to get the keys | Address to give them |
