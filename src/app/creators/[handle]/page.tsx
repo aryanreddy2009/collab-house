@@ -40,9 +40,9 @@ export default async function Creator({ params }: PageProps<"/creators/[handle]"
   return (
     <main id="main" className="wrap side">
       <div className="stack" style={{ "--gap": "1.5rem" } as React.CSSProperties}>
-        <div className="row" style={{ alignItems: "flex-start", gap: "1.75rem" }}>
-          <div style={{ width: "11rem" }}><Face id={p.avatarId} name={p.displayName} /></div>
-          <div className="stack" style={{ flex: "1 1 18rem", "--gap": ".6rem" } as React.CSSProperties}>
+        <div className="profile-head">
+          <Face id={p.avatarId} name={p.displayName} />
+          <div className="stack">
             <h1>{p.displayName}</h1>
             <p>{label(KINDS, p.kind)} in {p.city}, {p.state}{p.willTravel ? ". Travels for work." : ""}</p>
             <p className="soft">{p.headline}</p>

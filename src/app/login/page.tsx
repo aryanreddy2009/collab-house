@@ -8,7 +8,9 @@ export const metadata: Metadata = { title: "Sign in" };
 export default async function Login({ searchParams }: PageProps<"/login">) {
   if (await getViewer()) redirect("/dashboard");
   const q = await searchParams;
-  return <main id="main" className="wrap" style={{ maxWidth: "28rem" }}>
+  return <main id="main" className="door">
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <div className="art"><img src="/rings.webp" alt="" /><p>Where influencers and brands meet.</p></div><div className="in"><div>
     {q.error && <p className="note bad" role="alert" style={{ marginBottom: "1rem" }}>That sign-in did not finish. Try again, or use another way to sign in.</p>}
-    <LoginPanel methods={signInMethods} startNew={q.new === "1"} /></main>;
+    <LoginPanel methods={signInMethods} startNew={q.new === "1"} /></div></div></main>;
 }

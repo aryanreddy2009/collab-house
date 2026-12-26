@@ -1,7 +1,7 @@
 # Collab House (working name)
 
 A website where influencers, models and other creators meet brands, agree a deal and get paid online.
-The name, price and fees are in `src/lib/config.ts`.
+The look lives in `src/app/globals.css` and the 3D opening scene in `src/components/rings-scene.ts`. The name, price and fees are in `src/lib/config.ts`.
 
 | Deal amount | Brand pays | Creator pays |
 | --- | --- | --- |

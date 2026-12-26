@@ -40,6 +40,9 @@ export default async function Deal({ params }: PageProps<"/deals/[id]">) {
   ]);
   const can = allowedActions(d, side);
   const f = settle(d);
+  const free = d.amountPaise === 0;
+  const stages = free ? ["Offer", "Agreed", "Delivered", "Done"] : ["Offer", "Agreed", "Paid", "Delivered", "Done"];
+  const at = (free ? ["offered", "accepted", "delivered", "completed"] : ["offered", "accepted", "paid", "delivered", "completed"]).indexOf(d.status);
   const other = side === "creator" ? { name: b!.name, href: `/brands/${b!.handle}`, live: b!.published, userId: b!.userId } : { name: c!.displayName, href: `/creators/${c!.handle}`, live: c!.published, userId: c!.userId };
   const rate = side === "creator" && can.includes("accept") ? await getOwnRate(d.creatorId) : null;
   const id = <input type="hidden" name="dealId" value={d.id} />;
@@ -49,6 +52,7 @@ export default async function Deal({ params }: PageProps<"/deals/[id]">) {
       <KeepFresh />
       <div className="stack" style={{ "--gap": "1.25rem" } as React.CSSProperties}>
         <h1>{d.title}</h1>
+        {at >= 0 && <ol className="steps" aria-label="Progress">{stages.map((s, i) => <li key={s} className={i <= at ? "done" : ""} aria-current={i === at ? "step" : undefined}>{s}</li>)}</ol>}
         <p>{label(COLLAB_TYPES, d.collabType)} with {other.live ? <Link href={other.href}>{other.name}</Link> : other.name}{d.dueOn && `, needed by ${day(d.dueOn)}`}</p>
         <p className="pre">{d.brief}</p>
         {d.deliveryLink && <p>Delivered work: <a href={d.deliveryLink} rel="nofollow ugc noopener noreferrer" target="_blank">{new URL(d.deliveryLink).hostname}</a></p>}
@@ -60,7 +64,7 @@ export default async function Deal({ params }: PageProps<"/deals/[id]">) {
         <details className="section"><summary>Report {other.name}</summary><div style={{ marginTop: "1rem" }}><Form action={reportMember} submit="Send report" tone="plain" clearOnOk><input type="hidden" name="userId" value={other.userId} /><Field label="What is wrong?"><textarea name="reason" required /></Field></Form></div></details>
       </div>
       <aside className="panel stack">
-        <h2>{d.amountPaise ? paise(d.amountPaise) : "Barter, no payment"}</h2><p><strong>{statusText(d, side)}</strong></p>
+        <h2 className="amount">{d.amountPaise ? paise(d.amountPaise) : "Barter, no payment"}</h2><p><strong>{statusText(d, side)}</strong></p>
         {hasFees(d.amountPaise) ? <table className="small"><tbody>
           {side === "creator" ? <><tr><td>Our commission ({COMMISSION_PERCENT}%)</td><td className="num">{d.brandCoversCommission ? "Paid by the brand" : `− ${paise(f.commissionPaise)}`}</td></tr><tr><th scope="row">You receive</th><td className="num">{paise(f.creatorGetsPaise)}</td></tr></>
             : <><tr><td>Platform fee</td><td className="num">+ {paise(f.platformFeePaise)}</td></tr>{d.brandCoversCommission && <tr><td>Creator’s commission ({COMMISSION_PERCENT}%)</td><td className="num">+ {paise(f.commissionPaise)}</td></tr>}<tr><th scope="row">You pay</th><td className="num">{paise(f.brandPaysPaise)}</td></tr></>}</tbody></table> : d.amountPaise > 0 && <p className="small soft">There are no fees on a deal of this size.</p>}

@@ -12,8 +12,7 @@ export default async function Brands({ searchParams }: PageProps<"/brands">) {
   const { rows, total } = await searchBrands(f);
   return (
     <main id="main" className="wrap"><h1>Find brands</h1>
-      <div className="search" style={{ marginTop: "2rem" }}>
-        <form action="/brands"><div className="filters" style={{ display: "grid" }}>
+      <form action="/brands" className="panel toolbar" style={{ marginBlock: "2.5rem 3rem" }}><div className="main">
           <Field label="Name"><input name="q" defaultValue={f.q} maxLength={80} /></Field>
           <Field label="Industry"><Select name="industry" options={INDUSTRIES} value={f.industry} blank="Any" /></Field>
           <Field label="State"><Select name="state" options={STATES} value={f.state} blank="All India" /></Field>
@@ -24,7 +23,6 @@ export default async function Brands({ searchParams }: PageProps<"/brands">) {
             : <Empty title="No brands here yet">Try fewer filters, or look at <Link href="/campaigns">open campaigns</Link>.</Empty>}
           <Pager total={total} page={f.page} size={PAGE_SIZE} params={f} path="/brands" />
         </section>
-      </div>
     </main>
   );
 }

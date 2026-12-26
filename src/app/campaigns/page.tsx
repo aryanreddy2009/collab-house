@@ -15,8 +15,7 @@ export default async function Campaigns({ searchParams }: PageProps<"/campaigns"
   return (
     <main id="main" className="wrap">
       <div className="row between"><h1>Open campaigns</h1>{v?.brand && <Link className="btn" href="/campaigns/new">Post a campaign</Link>}</div>
-      <div className="search" style={{ marginTop: "2rem" }}>
-        <form action="/campaigns"><div className="filters" style={{ display: "grid" }}>
+      <form action="/campaigns" className="panel toolbar" style={{ marginBlock: "2.5rem 3rem" }}><div className="main">
           <Field label="Title or brand"><input name="q" defaultValue={f.q} maxLength={80} /></Field>
           <Field label="Collaboration"><Select name="collab" options={COLLAB_TYPES} value={f.collab} blank="Any" /></Field>
           <Field label="Topic"><Select name="niche" options={NICHES} value={f.niche} blank="Any" /></Field>
@@ -30,7 +29,6 @@ export default async function Campaigns({ searchParams }: PageProps<"/campaigns"
             : <Empty title="No campaigns match">Try fewer filters, or come back soon. Brands post new campaigns here.</Empty>}
           <Pager total={total} page={f.page} size={PAGE_SIZE} params={f} path="/campaigns" />
         </section>
-      </div>
     </main>
   );
 }

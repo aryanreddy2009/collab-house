@@ -1,60 +1,61 @@
 import Link from "next/link";
+import { FeeDemo, PrivacyDemo } from "@/components/home-demos";
+import { Rings } from "@/components/rings";
 import { CreatorCard } from "@/components/ui";
+import { Field, Select } from "@/components/fields";
 import { BUDGETS, COLLAB_GROUPS, COLLAB_TYPES, KINDS } from "@/lib/catalogue";
-import { BRAND_FEE_RUPEES, COMMISSION_PERCENT, FREE_DEAL_RUPEES, PREMIUM_RUPEES } from "@/lib/config";
-import { settle } from "@/lib/deal-logic";
-import { paise, rupees } from "@/lib/format";
+import { BRAND_FEE_RUPEES, COMMISSION_PERCENT, FREE, FREE_DEAL_RUPEES, PREMIUM, PREMIUM_RUPEES } from "@/lib/config";
+import { rupees } from "@/lib/format";
 import { featuredCreators } from "@/lib/search";
 import { getViewer } from "@/lib/viewer";
 
 export default async function Home() {
   const [featured, viewer] = await Promise.all([featuredCreators(4), getViewer()]);
-  const example = settle({ amountPaise: 50_000_00, brandCoversCommission: false });
   return (
-    <>
-      <section className="hero"><div className="wrap">
-        <form action="/creators">
-          <h1>
-            Find <select name="kind" aria-label="Type of creator" defaultValue=""><option value="">a creator</option>{KINDS.map(([k, l]) => <option key={k} value={k}>{/^[aeio]/i.test(l) ? "an" : "a"} {/^(UGC|YouTuber)/.test(l) ? l : l.toLowerCase()}</option>)}</select>
-            {" "}in <input type="text" name="city" aria-label="City" placeholder="any city" maxLength={60} />
-            {" "}for <select name="collab" aria-label="Type of collaboration" defaultValue=""><option value="">any collaboration</option>{COLLAB_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-            {" "}under <select name="budget" aria-label="Budget" defaultValue=""><option value="">any budget</option>{BUDGETS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-          </h1>
-          <button className="btn">Search creators</button>
-        </form>
-        <p style={{ marginTop: "1.75rem" }}>Creators set their asking price in private. A budget search lists who fits and leaves the price for the two of you to agree.</p>
+    <main id="main" className="home">
+      <section className="story" data-track>
+        <div className="stage"><Rings /></div>
+        <div className="wrap opening">
+          <h1><span><i>Where influencers</i></span><span><i>and brands</i></span><span><i>meet.</i></span></h1>
+          <p className="lead">Find each other, agree a price in private, and close the deal online.</p>
+          <form action="/creators" className="finder">
+            <Field label="Who"><Select name="kind" options={KINDS} blank="Any creator" /></Field>
+            <Field label="Where"><input name="city" placeholder="Any city" maxLength={60} /></Field>
+            <Field label="What for"><Select name="collab" options={COLLAB_TYPES} blank="Any collaboration" /></Field>
+            <Field label="Budget"><Select name="budget" options={BUDGETS.map(([k, l]) => [k, `Under ${l}`] as const)} blank="Any budget" /></Field>
+            <button className="btn">Search</button>
+          </form>
+        </div>
+        <div className="wrap beat"><div><h2>Find each other.</h2><p>Search by city, audience, topic, language and budget. Or post a campaign and let creators come to you.</p></div></div>
+        <div className="wrap beat"><div><h2>Agree a price.</h2><p>One side makes an offer. The other accepts it or names a new price, all in one conversation.</p></div></div>
+        <div className="wrap beat"><div><h2>Close the deal.</h2><p>The brand pays online through Razorpay, which sends the creator’s share to the creator’s own account.</p></div></div>
+      </section>
+
+      <section className="night"><div className="wrap">
+        <div className="intro"><h2>A price only the creator can see.</h2><p>Creators set their asking range in private. Search with a budget and you see who fits, never what they ask. Move the slider to try it.</p></div>
+        <PrivacyDemo />
       </div></section>
-      <main id="main" className="wrap">
-        {featured.length > 0 && <section className="stack" style={{ marginBottom: "4rem" }}>
-          <div className="row between"><h2>Featured creators</h2><Link href="/creators">See all creators</Link></div>
-          <ul className="grid" style={{ marginTop: "1.5rem" }}>{featured.map((c) => <CreatorCard c={c} key={c.id} />)}</ul>
-        </section>}
-        <section><h2>Every kind of collaboration</h2>
-          <div className="index" style={{ marginTop: "1.5rem" }}>
-            {COLLAB_GROUPS.map((g) => <section key={g.group}><h3>{g.group}</h3><ul>{g.types.map(([k, l]) => <li key={k}><Link href={`/creators?collab=${k}`}>{l}</Link></li>)}</ul></section>)}
-          </div></section>
-        <section className="section split">
-          <div className="stack"><h2>For creators</h2>
-            <p>List the work you do and keep your price private. Brands send you offers, and you can also apply to campaigns that brands have posted.</p>
-            <p>A profile is free. Premium is {rupees(PREMIUM_RUPEES)} a month and puts you in the featured places.</p>
-            {!viewer && <Link className="btn" href="/login?new=1">Join as a creator</Link>}</div>
-          <div className="stack"><h2>For brands</h2>
-            <p>Search by city, audience, topic, language and budget. Send an offer, settle the price in one conversation, and pay online when you both agree.</p>
-            <p>Searching, saving and posting campaigns are free.</p>
-            {!viewer && <Link className="btn" href="/login?new=1">Join as a brand</Link>}</div>
-        </section>
-        <section className="section split">
-          <div className="stack"><h2>What a deal costs</h2>
-            <p>Deals up to {rupees(FREE_DEAL_RUPEES)} have no fees. Above that, the brand pays a {rupees(BRAND_FEE_RUPEES)} platform fee and we take {COMMISSION_PERCENT}% commission from the creator’s payout. A brand can choose to pay the commission too, so the creator receives the full amount.</p>
-            <p className="soft">We introduce creators and brands. If either side does not pay or does not do the work, we cannot recover the money or finish the work for you. <Link href="/terms">Read the terms</Link> before you agree a deal.</p></div>
-          <table><caption className="small soft" style={{ textAlign: "left", paddingBottom: ".5rem" }}>Example: a deal agreed at {rupees(50_000)}</caption><tbody>
-            <tr><th scope="row">Platform fee, paid by the brand</th><td className="num">{paise(example.platformFeePaise)}</td></tr>
-            <tr><th scope="row">Brand pays in total</th><td className="num">{paise(example.brandPaysPaise)}</td></tr>
-            <tr><th scope="row">Commission, paid by the creator</th><td className="num">{paise(example.commissionPaise)}</td></tr>
-            <tr><th scope="row">Creator receives</th><td className="num">{paise(example.creatorGetsPaise)}</td></tr>
-          </tbody></table>
-        </section>
-      </main>
-    </>
+
+      <section className="kinds"><div className="wrap intro"><h2>{COLLAB_TYPES.length} ways to work together.</h2></div>
+        {COLLAB_GROUPS.map((g) => <nav key={g.group} aria-label={g.group}><ul>{g.types.map(([k, l]) => <li key={k}><Link href={`/creators?collab=${k}`}>{l}</Link></li>)}</ul></nav>)}
+      </section>
+
+      {featured.length > 0 && <section className="wrap band">
+        <div className="intro row between"><h2>Featured creators</h2><Link className="btn plain" href="/creators">See everyone</Link></div>
+        <ul className="grid">{featured.map((c) => <CreatorCard c={c} key={c.id} />)}</ul></section>}
+
+      <section className="wrap band costs"><div className="intro"><h2>Fees you can see coming.</h2>
+        <p>Deals up to {rupees(FREE_DEAL_RUPEES)} are free. Above that, the brand pays {rupees(BRAND_FEE_RUPEES)} and the creator pays {COMMISSION_PERCENT}%.</p></div><FeeDemo /></section>
+
+      <section className="premium-band"><div className="wrap"><h2>Be the one they see first.</h2>
+        <div><p className="price">{rupees(PREMIUM_RUPEES)}<span> a month</span></p>
+          <p>Premium puts creators at the top of search and on this page, with {PREMIUM.portfolioItems} pieces of work on show instead of {FREE.portfolioItems} and no monthly limit on applications.</p>
+          <Link className="btn light" href="/premium">See Premium</Link></div></div></section>
+
+      <section className="wrap band plain-words"><h2>We connect you. The deal is yours.</h2>
+        <div className="stack"><p>We are a platform that introduces creators and brands. We are not a party to your agreement. If either side does not pay or does not do the work, we cannot recover the money or finish the work for you.</p>
+          <p><Link href="/terms">Read the terms</Link></p>
+          {!viewer && <p className="row"><Link className="btn" href="/login?new=1">Join as a creator</Link><Link className="btn plain" href="/login?new=1">Join as a brand</Link></p>}</div></section>
+    </main>
   );
 }
