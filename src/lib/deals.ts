@@ -2,9 +2,9 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { allowedActions, feesFor, type DealAction, type Side } from "./deal-logic";
-import type { Viewer } from "./viewer";
+import { isPremium, type Viewer } from "./viewer";
 
-const { deal, dealEvent } = schema;
+const { creatorProfile, deal, dealEvent } = schema;
 
 /** Loads a deal only if the viewer is one of its two parties. Strangers get the same answer as for a wrong id. */
 export async function getDealFor(viewer: Viewer, id: string) {
@@ -27,7 +27,7 @@ export function startDeal(values: NewDeal, by: Side) {
 
 /** Changes a deal under a row lock, so two clicks at the same moment cannot both win. */
 export function actOnDeal(
-  id: string, side: Side, action: DealAction, input: { amountPaise?: number; expectedPaise?: number; link?: string | null } = {},
+  id: string, side: Side, action: DealAction, input: { amountPaise?: number; expectedPaise?: number; expectedCommissionPaise?: number; link?: string | null } = {},
 ): Promise<{ error?: string }> {
   return db.transaction(async (tx) => {
     const [d] = await tx.select().from(deal).where(eq(deal.id, id)).for("update");
@@ -40,7 +40,12 @@ export function actOnDeal(
     const set: Partial<typeof deal.$inferInsert> = { updatedAt: new Date() };
     if (action === "counter") Object.assign(set, { amountPaise: input.amountPaise, lastOfferBy: side });
     if (action === "accept") {
-      Object.assign(set, { status: "accepted", ...feesFor(d.amountPaise) });
+      const [c] = await tx.select({ premiumUntil: creatorProfile.premiumUntil }).from(creatorProfile).where(eq(creatorProfile.id, d.creatorId));
+      const fees = feesFor(d.amountPaise, isPremium(c!));
+      // Premium may have started or ended since the page was opened, which changes the commission.
+      if (input.expectedCommissionPaise !== undefined && input.expectedCommissionPaise !== fees.commissionPaise)
+        return { error: "The commission on this deal has changed. Refresh the page and check the amounts before you accept." };
+      Object.assign(set, { status: "accepted", ...fees });
     }
     if (action === "cover") set.brandCoversCommission = true;
     if (action === "decline") set.status = "declined";

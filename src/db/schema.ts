@@ -167,6 +167,14 @@ export const premiumSubscription = pgTable("premium_subscription", {
   createdAt: createdAt(),
 }, (t) => [index("premium_creator_idx").on(t.creatorId)]);
 
+/** One row for each free Premium place given at launch. A place stays used when its creator leaves. */
+export const launchPremium = pgTable("launch_premium", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  creatorId: uuid("creator_id").unique().references(() => creatorProfile.id, { onDelete: "set null" }),
+  until: ts("until").notNull(),
+  createdAt: createdAt(),
+});
+
 /** Bank details are held by Razorpay. We keep only the reference to the creator's account there. */
 export const payoutAccount = pgTable("payout_account", {
   creatorId: uuid("creator_id").primaryKey().references(() => creatorProfile.id, { onDelete: "cascade" }),

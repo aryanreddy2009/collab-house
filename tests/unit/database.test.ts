@@ -5,6 +5,7 @@ import { db, schema as s } from "@/db";
 import { POST as webhook } from "@/app/api/webhooks/razorpay/route";
 import { actOnDeal, getDealFor, startDeal } from "@/lib/deals";
 import { storeImage } from "@/lib/images";
+import { giveLaunchPremium, launchPlacesLeft } from "@/lib/launch";
 import { withinLimit } from "@/lib/limit";
 import { openDealPayment, syncOrder, syncSubscription } from "@/lib/payments";
 import { creatorFilters, searchCreators } from "@/lib/search";
@@ -124,6 +125,36 @@ describe("payments", () => {
     expect(await premium()).toBeNull();
     razorpay({ "/subscriptions/sub_1": { id: "sub_1", status: "active", current_end: until, paid_count: 1 } }); await syncSubscription("sub_1");
     expect((await premium())!.getTime()).toBe(until * 1000);
+  });
+});
+
+describe("launch offer", () => {
+  const premium = async (id: string) => (await db.select().from(s.creatorProfile).where(eq(s.creatorProfile.id, id)))[0]!.premiumUntil;
+  it("fixes the 3% rate on acceptance and refuses if the commission changed since the page was opened", async () => {
+    const id = await creator("early", 2000, 5000);
+    await db.transaction((tx) => giveLaunchPremium(tx, id));
+    const d = (await offer(50_000_00, id))!;
+    expect((await actOnDeal(d.id, "creator", "accept", { expectedPaise: 50_000_00, expectedCommissionPaise: 2500_00 })).error).toBeTruthy();
+    expect(await actOnDeal(d.id, "creator", "accept", { expectedPaise: 50_000_00, expectedCommissionPaise: 1500_00 })).toEqual({});
+    await db.update(s.creatorProfile).set({ premiumUntil: null }).where(eq(s.creatorProfile.id, id));
+    expect((await db.select().from(s.deal).where(eq(s.deal.id, d.id)))[0]!.commissionPaise).toBe(1500_00);
+  });
+  it("lasts three months, and a payment update does not cut it short", async () => {
+    const id = await creator("early2", 2000, 5000);
+    await db.transaction((tx) => giveLaunchPremium(tx, id));
+    const until = (await premium(id))!, days = (until.getTime() - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(88); expect(days).toBeLessThan(93);
+    await db.insert(s.premiumSubscription).values({ id: "sub_2", creatorId: id, status: "created" });
+    vi.stubGlobal("fetch", async () => Response.json({ id: "sub_2", status: "cancelled", current_end: null, paid_count: 0 }));
+    await syncSubscription("sub_2");
+    expect(await premium(id)).toEqual(until);
+  });
+  it("gives the last place to only one of two people, then stops", async () => {
+    await db.insert(s.launchPremium).values(Array.from({ length: (await launchPlacesLeft()) - 1 }, () => ({ until: new Date() })));
+    const ids = await Promise.all([creator("last1", 2000, 5000), creator("last2", 2000, 5000)]);
+    await Promise.all(ids.map((id) => db.transaction((tx) => giveLaunchPremium(tx, id))));
+    expect((await Promise.all(ids.map(premium))).filter(Boolean)).toHaveLength(1);
+    expect(await launchPlacesLeft()).toBe(0);
   });
 });
 

@@ -10,7 +10,7 @@ test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async () => {
   expect(DATABASE_URL).toContain("_test");
-  await pool.query(`truncate "user", action_limit, rate_limit, verification cascade`);
+  await pool.query(`truncate "user", action_limit, rate_limit, verification, launch_premium cascade`);
   server = spawn("node_modules/.bin/next", ["start", "-p", "3100"], { env: { ...process.env, DATABASE_URL, SITE_URL: "http://localhost:3100", AUTH_SECRET: "e2e-only-secret-e2e-only-secret-00", RAZORPAY_KEY_ID: "", GOOGLE_CLIENT_ID: "e2e", GOOGLE_CLIENT_SECRET: "e2e" } });
   for (const out of [server.stdout!, server.stderr!]) out.on("data", (d) => { log += d; });
   await expect.poll(() => fetch("http://localhost:3100/healthz").then((r) => r.status, () => 0), { timeout: 20_000 }).toBe(200);
@@ -44,6 +44,7 @@ test("a creator and a brand meet, agree and stay private", async ({ browser }) =
   await expect(c.getByLabel("Name shown")).toHaveValue("Asha Test"); // nothing typed is lost
   await c.getByLabel("Fashion", { exact: true }).check(); await c.getByRole("button", { name: "Create my profile" }).click();
   await c.waitForURL("**/dashboard"); await shot(c, "creator-dashboard");
+  await c.goto("/premium"); await expect(c.getByText("Your free Premium is on until")).toBeVisible(); await shot(c, "premium-free");
 
   // The brand joins by email and confirms the address.
   await b.goto("/login?new=1"); await b.getByLabel("Email", { exact: true }).fill("brand@example.com"); await b.getByLabel("Password").fill("a-long-password-1");
@@ -65,11 +66,11 @@ test("a creator and a brand meet, agree and stay private", async ({ browser }) =
 
   await c.goto(dealUrl); await expect(c.getByText("below your private lowest price")).toBeVisible();
   await c.getByLabel("Or name another price").fill("50000"); await c.getByRole("button", { name: "Send new price" }).click();
-  await expect(c.getByText("Waiting for their answer")).toBeVisible(); await expect(c.getByText("₹47,500")).toBeVisible();
+  await expect(c.getByText("Waiting for their answer")).toBeVisible(); await expect(c.getByText("₹48,500")).toBeVisible();
 
-  await b.reload(); await b.getByRole("button", { name: "Pay it for them" }).click(); await expect(b.getByText("₹52,799")).toBeVisible();
+  await b.reload(); await b.getByRole("button", { name: "Pay it for them" }).click(); await expect(b.getByText("₹51,799")).toBeVisible();
   await b.getByLabel(/I understand this agreement/).check(); await b.getByRole("button", { name: "Accept ₹50,000" }).click();
-  await expect(b.getByText("Agreed, ready for you to pay")).toBeVisible(); await b.getByRole("button", { name: "Pay ₹52,799" }).click();
+  await expect(b.getByText("Agreed, ready for you to pay")).toBeVisible(); await b.getByRole("button", { name: "Pay ₹51,799" }).click();
   await expect(b.getByText("not switched on yet")).toBeVisible();
   await b.getByLabel("Your message").fill("<script>alert(1)</script> hello"); await b.getByRole("button", { name: "Send message" }).click();
   await expect(b.locator(".msg")).toContainText("<script>alert(1)</script> hello"); await shot(b, "deal-brand");

@@ -11,7 +11,8 @@ import { Form } from "@/components/form";
 import { Face, Featured, Verified } from "@/components/ui";
 import { db, schema } from "@/db";
 import { COLLAB_TYPES, GENDERS, KINDS, label, LANGUAGES, NICHES, PLATFORMS } from "@/lib/catalogue";
-import { BRAND_FEE_RUPEES, COMMISSION_PERCENT, FREE, FREE_DEAL_RUPEES, PREMIUM } from "@/lib/config";
+import { BRAND_FEE, FREE, NO_COMMISSION_RUPEES, PREMIUM } from "@/lib/config";
+import { commissionPercent } from "@/lib/deal-logic";
 import { compact, rupees, today } from "@/lib/format";
 import { getViewer, isPremium } from "@/lib/viewer";
 
@@ -74,8 +75,8 @@ export default async function Creator({ params }: PageProps<"/creators/[handle]"
               <Field label="Title"><input name="title" required maxLength={100} /></Field>
               <Field label="Brief" hint="What you need, how many pieces, and how you may use them."><textarea name="brief" required maxLength={3000} /></Field>
               <Field label="Your offer (₹)" hint="The creator can accept, decline or name another price. Barter deals can be 0."><input name="amount" inputMode="numeric" required /></Field>
-              <label className="check small"><input type="checkbox" name="cover" /><span>I will pay the creator’s {COMMISSION_PERCENT}% commission, so they receive the full amount.</span></label>
-              <p className="small soft">Above {rupees(FREE_DEAL_RUPEES)}, you pay a {rupees(BRAND_FEE_RUPEES)} platform fee when you pay for the deal. Up to {rupees(FREE_DEAL_RUPEES)}, there are no fees.</p>
+              <label className="check small"><input type="checkbox" name="cover" /><span>I will pay the creator’s {commissionPercent(premium)}% commission, so they receive the full amount. Deals up to {rupees(NO_COMMISSION_RUPEES)} have none.</span></label>
+              <p className="small soft">When you pay for the deal, you also pay a platform fee of {BRAND_FEE.percent}%, at least {rupees(BRAND_FEE.minRupees)} and at most {rupees(BRAND_FEE.maxRupees)}. Barter deals have no fee.</p>
               <Field label="Needed by (optional)"><input type="date" name="dueOn" min={today()} /></Field>
             </Form>
             <Form action={toggleSaved} submit={saved.length ? "Remove from saved" : "Save for later"} tone="plain" className=""><input type="hidden" name="creatorId" value={p.id} /></Form></>

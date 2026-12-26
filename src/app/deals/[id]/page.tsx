@@ -9,12 +9,12 @@ import { Field } from "@/components/fields";
 import { Form } from "@/components/form";
 import { db, schema } from "@/db";
 import { COLLAB_TYPES, label } from "@/lib/catalogue";
-import { COMMISSION_PERCENT, SITE_NAME } from "@/lib/config";
-import { allowedActions, canPay, hasFees, settle } from "@/lib/deal-logic";
+import { SITE_NAME } from "@/lib/config";
+import { allowedActions, canPay, settle } from "@/lib/deal-logic";
 import { getDealFor } from "@/lib/deals";
 import { dateTime, day, paise } from "@/lib/format";
 import { getOwnRate } from "@/lib/rates";
-import { requireMember } from "@/lib/viewer";
+import { isPremium, requireMember } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "Deal" };
 const EVENTS: Record<string, string> = {
@@ -39,7 +39,7 @@ export default async function Deal({ params }: PageProps<"/deals/[id]">) {
     db.select().from(dealEvent).where(eq(dealEvent.dealId, d.id)).orderBy(asc(dealEvent.createdAt)),
   ]);
   const can = allowedActions(d, side);
-  const f = settle(d);
+  const f = settle({ ...d, premium: isPremium(c!) });
   const free = d.amountPaise === 0;
   const stages = free ? ["Offer", "Agreed", "Delivered", "Done"] : ["Offer", "Agreed", "Paid", "Delivered", "Done"];
   const at = (free ? ["offered", "accepted", "delivered", "completed"] : ["offered", "accepted", "paid", "delivered", "completed"]).indexOf(d.status);
@@ -65,12 +65,12 @@ export default async function Deal({ params }: PageProps<"/deals/[id]">) {
       </div>
       <aside className="panel stack">
         <h2 className="amount">{d.amountPaise ? paise(d.amountPaise) : "Barter, no payment"}</h2><p><strong>{statusText(d, side)}</strong></p>
-        {hasFees(d.amountPaise) ? <table className="small"><tbody>
-          {side === "creator" ? <><tr><td>Our commission ({COMMISSION_PERCENT}%)</td><td className="num">{d.brandCoversCommission ? "Paid by the brand" : `− ${paise(f.commissionPaise)}`}</td></tr><tr><th scope="row">You receive</th><td className="num">{paise(f.creatorGetsPaise)}</td></tr></>
-            : <><tr><td>Platform fee</td><td className="num">+ {paise(f.platformFeePaise)}</td></tr>{d.brandCoversCommission && <tr><td>Creator’s commission ({COMMISSION_PERCENT}%)</td><td className="num">+ {paise(f.commissionPaise)}</td></tr>}<tr><th scope="row">You pay</th><td className="num">{paise(f.brandPaysPaise)}</td></tr></>}</tbody></table> : d.amountPaise > 0 && <p className="small soft">There are no fees on a deal of this size.</p>}
-        {can.includes("cover") && <div className="note stack small"><p>The creator pays {COMMISSION_PERCENT}% commission. You can pay the {paise(f.commissionPaise)} for them, so they receive the full amount. This cannot be undone.</p><Step dealId={d.id} step="cover" text="Pay it for them" /></div>}
+        {d.amountPaise > 0 && <table className="small"><tbody>
+          {side === "creator" ? <><tr><td>Our commission{f.percent > 0 && ` (${f.percent}%)`}</td><td className="num">{!f.commissionPaise ? "None" : d.brandCoversCommission ? "Paid by the brand" : `− ${paise(f.commissionPaise)}`}</td></tr><tr><th scope="row">You receive</th><td className="num">{paise(f.creatorGetsPaise)}</td></tr></>
+            : <><tr><td>Platform fee</td><td className="num">+ {paise(f.platformFeePaise)}</td></tr>{d.brandCoversCommission && f.commissionPaise > 0 && <tr><td>Creator’s commission ({f.percent}%)</td><td className="num">+ {paise(f.commissionPaise)}</td></tr>}<tr><th scope="row">You pay</th><td className="num">{paise(f.brandPaysPaise)}</td></tr></>}</tbody></table>}
+        {can.includes("cover") && <div className="note stack small"><p>The creator pays {f.percent}% commission. You can pay the {paise(f.commissionPaise)} for them, so they receive the full amount. This cannot be undone.</p><Step dealId={d.id} step="cover" text="Pay it for them" /></div>}
         {rate && d.amountPaise < rate.minRupees * 100 && d.collabType !== "barter" && <p className="note private">This is below your private lowest price. {other.name} has not been told.</p>}
-        {can.includes("accept") && <Form action={dealStep} submit={d.amountPaise ? `Accept ${paise(d.amountPaise)}` : "Accept"}>{id}<input type="hidden" name="step" value="accept" /><input type="hidden" name="expectedPaise" value={d.amountPaise} />
+        {can.includes("accept") && <Form action={dealStep} submit={d.amountPaise ? `Accept ${paise(d.amountPaise)}` : "Accept"}>{id}<input type="hidden" name="step" value="accept" /><input type="hidden" name="expectedPaise" value={d.amountPaise} /><input type="hidden" name="expectedCommissionPaise" value={f.commissionPaise} />
           <label className="check small"><input type="checkbox" name="understand" required /><span>I understand this agreement is with {other.name}. {SITE_NAME} is not a party to it and cannot recover money or work if they let me down.</span></label></Form>}
         {can.includes("counter") && <Form action={dealStep} submit="Send new price" tone="plain">{id}<input type="hidden" name="step" value="counter" /><Field label="Or name another price (₹)"><input name="amount" inputMode="numeric" required /></Field></Form>}
         {canPay(d, side) && <><PayDeal dealId={d.id} label={`Pay ${paise(f.brandPaysPaise)}`} siteName={SITE_NAME} /><p className="small soft">Razorpay sends the creator’s share to them as soon as it can. We do not hold it until the work is done, so pay only when you are ready.</p></>}

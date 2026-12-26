@@ -73,6 +73,7 @@ export async function dealStep(_: Result, form: FormData): Promise<Result> {
   if (step === "accept") {
     if (form.get("understand") !== "on") return { error: "Tick the box to confirm what you are agreeing to." };
     input.expectedPaise = Number(form.get("expectedPaise"));
+    input.expectedCommissionPaise = Number(form.get("expectedCommissionPaise"));
   }
   if (step === "deliver" && String(form.get("link") ?? "").trim()) {
     const l = httpsUrl.safeParse(form.get("link"));

@@ -4,13 +4,14 @@ import { Rings } from "@/components/rings";
 import { CreatorCard } from "@/components/ui";
 import { Field, Select } from "@/components/fields";
 import { BUDGETS, COLLAB_GROUPS, COLLAB_TYPES, KINDS } from "@/lib/catalogue";
-import { BRAND_FEE_RUPEES, COMMISSION_PERCENT, FREE, FREE_DEAL_RUPEES, PREMIUM, PREMIUM_RUPEES } from "@/lib/config";
+import { BRAND_FEE, COMMISSION_PERCENT, FREE, LAUNCH_OFFER, NO_COMMISSION_RUPEES, PREMIUM, PREMIUM_COMMISSION_PERCENT, PREMIUM_RUPEES } from "@/lib/config";
 import { rupees } from "@/lib/format";
+import { launchPlacesLeft } from "@/lib/launch";
 import { featuredCreators } from "@/lib/search";
 import { getViewer } from "@/lib/viewer";
 
 export default async function Home() {
-  const [featured, viewer] = await Promise.all([featuredCreators(4), getViewer()]);
+  const [featured, viewer, places] = await Promise.all([featuredCreators(4), getViewer(), launchPlacesLeft()]);
   return (
     <main id="main" className="home">
       <section className="story" data-track>
@@ -45,11 +46,12 @@ export default async function Home() {
         <ul className="grid">{featured.map((c) => <CreatorCard c={c} key={c.id} />)}</ul></section>}
 
       <section className="wrap band costs"><div className="intro"><h2>Fees you can see coming.</h2>
-        <p>Deals up to {rupees(FREE_DEAL_RUPEES)} are free. Above that, the brand pays {rupees(BRAND_FEE_RUPEES)} and the creator pays {COMMISSION_PERCENT}%.</p></div><FeeDemo /></section>
+        <p>The brand pays {BRAND_FEE.percent}%, never less than {rupees(BRAND_FEE.minRupees)} or more than {rupees(BRAND_FEE.maxRupees)}. The creator pays nothing up to {rupees(NO_COMMISSION_RUPEES)}, then {COMMISSION_PERCENT}%, or {PREMIUM_COMMISSION_PERCENT}% with Premium.</p></div><FeeDemo /></section>
 
       <section className="premium-band"><div className="wrap"><h2>Be the one they see first.</h2>
         <div><p className="price">{rupees(PREMIUM_RUPEES)}<span> a month</span></p>
-          <p>Premium puts creators at the top of search and on this page, with {PREMIUM.portfolioItems} pieces of work on show instead of {FREE.portfolioItems} and no monthly limit on applications.</p>
+          <p>Premium puts creators at the top of search and on this page, with {PREMIUM.portfolioItems} pieces of work on show instead of {FREE.portfolioItems}, no monthly limit on applications, and {PREMIUM_COMMISSION_PERCENT}% commission instead of {COMMISSION_PERCENT}%.</p>
+          {places > 0 && <p>The first {LAUNCH_OFFER.creators} creators to join get {LAUNCH_OFFER.months} months free.</p>}
           <Link className="btn light" href="/premium">See Premium</Link></div></div></section>
 
       <section className="wrap band plain-words"><h2>We connect you. The deal is yours.</h2>

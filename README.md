@@ -5,10 +5,10 @@ The look lives in `src/app/globals.css` and the 3D opening scene in `src/compone
 
 | Deal amount | Brand pays | Creator pays |
 | --- | --- | --- |
-| Up to ₹1,500 | nothing extra | nothing |
-| Above ₹1,500 | ₹299 a deal | 5% of the deal, unless the brand chooses to cover it |
+| Up to ₹1,500 | 2%, at least ₹49 and at most ₹299 | nothing |
+| Above ₹1,500 | the same | 5%, or 3% with Premium, unless the brand chooses to cover it |
 
-Creator Premium is ₹299 a month. Creators' asking ranges are private: they decide who appears in a budget search
+Creator Premium is ₹299 a month. The first 100 creators get it free for three months; it then stops without a charge. Creators' asking ranges are private: they decide who appears in a budget search
 and are never sent to a browser other than the creator's own.
 
 ## Put it online

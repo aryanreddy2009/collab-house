@@ -5,7 +5,7 @@ import { db, schema } from "@/db";
 import { settle } from "./deal-logic";
 import { env } from "./env";
 
-const { deal, dealEvent, payoutAccount, premiumSubscription, creatorProfile } = schema;
+const { deal, dealEvent, launchPremium, payoutAccount, premiumSubscription, creatorProfile } = schema;
 
 async function razorpay<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
   if (!env.razorpay) throw new Error("Payments are not set up");
@@ -35,7 +35,7 @@ export async function openDealPayment(dealId: string) {
   return db.transaction(async (tx) => {
     const [d] = await tx.select().from(deal).where(eq(deal.id, dealId)).for("update");
     if (!d || d.status !== "accepted" || d.commissionPaise === null || d.platformFeePaise === null) return null;
-    const { brandPaysPaise: total, creatorGetsPaise } = settle(d);
+    const { brandPaysPaise: total, creatorGetsPaise } = settle({ ...d, premium: false }); // the fees were fixed on acceptance
     if (d.razorpayOrderId) return { orderId: d.razorpayOrderId, amountPaise: total };
     const [p] = await tx.select().from(payoutAccount).where(eq(payoutAccount.creatorId, d.creatorId));
     if (!p?.razorpayAccountId) return null;
@@ -64,7 +64,7 @@ export async function syncOrder(orderId: string) {
     const [d] = await tx.select().from(deal).where(eq(deal.id, known.id)).for("update");
     // A payment that was already on its way when the deal was cancelled still counts: the money has moved.
     if (!d || !["accepted", "cancelled"].includes(d.status)) return;
-    if (order.amount_paid !== settle(d).brandPaysPaise) {
+    if (order.amount_paid !== settle({ ...d, premium: false }).brandPaysPaise) {
       console.error(`Order ${orderId} was paid with an unexpected amount`);
       return;
     }
@@ -95,7 +95,8 @@ export async function syncSubscription(id: string) {
   await db.transaction(async (tx) => {
     await tx.update(s).set({ status: sub.status, currentEnd: paidUntil }).where(eq(s.id, id));
     await tx.update(creatorProfile).set({
-      premiumUntil: sql`(select max(${s.currentEnd}) from ${s} where ${s.creatorId} = ${known.creatorId})`,
+      premiumUntil: sql`greatest((select max(${s.currentEnd}) from ${s} where ${s.creatorId} = ${known.creatorId}),
+        (select ${launchPremium.until} from ${launchPremium} where ${launchPremium.creatorId} = ${known.creatorId}))`,
     }).where(eq(creatorProfile.id, known.creatorId));
   });
 }

@@ -6,6 +6,7 @@ import { db, schema } from "@/db";
 import { TERMS_VERSION } from "@/lib/config";
 import { brandForm, creatorForm, firstError, read, socialForm, type Result } from "@/lib/forms";
 import { storeImage } from "@/lib/images";
+import { giveLaunchPremium } from "@/lib/launch";
 import { cancelPremium } from "@/lib/payments";
 import { setOwnRate } from "@/lib/rates";
 import { getViewer, type Viewer } from "@/lib/viewer";
@@ -55,6 +56,7 @@ async function writeCreator(v: Viewer, form: FormData): Promise<Result> {
       const [c] = await tx.insert(creatorProfile).values({ ...values, userId: v.user.id, handle: slug(fields.displayName) }).returning({ id: creatorProfile.id });
       id = c!.id;
       await tx.update(user).set({ role: "creator", name: fields.displayName }).where(eq(user.id, v.user.id));
+      await giveLaunchPremium(tx, id);
     }
     await setOwnRate(tx, id, minRupees, maxRupees);
     await tx.delete(socialAccount).where(eq(socialAccount.creatorId, id));
