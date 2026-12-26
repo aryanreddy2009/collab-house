@@ -84,7 +84,8 @@ export const FOLLOWER_BANDS: readonly Pair[] = [
  */
 export const BUDGETS: readonly Pair[] = [
   ["10000", "₹10,000"], ["25000", "₹25,000"], ["50000", "₹50,000"], ["100000", "₹1 lakh"], ["250000", "₹2.5 lakh"],
-  ["500000", "₹5 lakh"], ["1000000", "₹10 lakh"],
+  ["500000", "₹5 lakh"], ["1000000", "₹10 lakh"], ["2500000", "₹25 lakh"], ["5000000", "₹50 lakh"],
+  ["10000000", "₹1 crore"], ["50000000", "₹5 crore"],
 ];
 
 export const INDUSTRIES: readonly Pair[] = [

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { COLLAB_TYPES, GENDERS, INDUSTRIES, keys, KINDS, LANGUAGES, NICHES, PLATFORM_HOSTS, PLATFORMS, STATES } from "./catalogue";
-import { MAX_DEAL_RUPEES, MIN_DEAL_RUPEES } from "./config";
+import { MIN_DEAL_RUPEES } from "./config";
 import { today } from "./format";
 
 export type Result = { error?: string; ok?: string };
@@ -12,7 +12,9 @@ const words = (min: number, max: number, name: string) =>
   z.string().trim().min(min, min === 1 ? `Enter ${name}.` : `${cap(name)} needs at least ${min} characters.`).max(max, `${cap(name)} can be up to ${max} characters.`);
 const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 const wholeRupees = (name: string) =>
-  z.preprocess((v) => String(v ?? "").replace(/[,\s₹]/g, ""), z.string().regex(/^\d{1,9}$/, `Enter ${name} in whole rupees.`)).transform(Number);
+  z.preprocess((v) => String(v ?? "").replace(/[,\s₹]/g, ""), z.string().regex(/^\d+$/, `Enter ${name} in whole rupees.`)
+    // Not a business limit: it only catches slips of the finger, and keeps the number within what the database can hold.
+    .max(9, `Check ${name}: it has too many digits.`)).transform(Number);
 const checked = z.literal("on").optional().transform(Boolean);
 export const httpsUrl = z.string().trim().max(300).refine((v) => {
   try { return new URL(v).protocol === "https:"; } catch { return false; }
@@ -29,8 +31,7 @@ export const creatorForm = z.object({
   languages: many(LANGUAGES, 8, "Choose at least one language"), niches: many(NICHES, 6, "Choose at least one topic"),
   collabTypes: many(COLLAB_TYPES, 40, "Choose at least one type of collaboration"),
   minRupees: wholeRupees("your lowest price"), maxRupees: wholeRupees("your highest price"),
-}).refine((v) => v.maxRupees >= v.minRupees, "Your highest price must be at least your lowest price.")
-  .refine((v) => v.maxRupees <= MAX_DEAL_RUPEES, "Your highest price is above the largest deal allowed here.");
+}).refine((v) => v.maxRupees >= v.minRupees, "Your highest price must be at least your lowest price.");
 
 export const socialForm = z.object({
   platform: z.enum(keys(PLATFORMS)), url: httpsUrl, followers: wholeRupees("followers").catch(-1),
@@ -50,7 +51,7 @@ export const campaignForm = z.object({
   title: words(8, 100, "the title"), description: words(40, 3000, "the brief"),
   collabType: pick(COLLAB_TYPES, "Choose a type of collaboration."), niche: pick(NICHES, "Choose a topic."),
   city: z.string().trim().max(60).transform((v) => v || null), state: z.enum([...keys(STATES), ""]).transform((v) => v || null),
-  budgetMaxRupees: wholeRupees("your budget").refine((n) => n <= MAX_DEAL_RUPEES, "That budget is above the largest deal allowed here."),
+  budgetMaxRupees: wholeRupees("your budget"),
   minFollowers: z.coerce.number().int().min(0).max(100_000_000).catch(0), applyBy: futureDate,
 }).refine((v) => v.collabType === "barter" || v.budgetMaxRupees >= MIN_DEAL_RUPEES, `Enter a budget of at least ₹${MIN_DEAL_RUPEES}.`);
 
@@ -62,7 +63,6 @@ export const offerForm = z.object({
 export function amountError(rupees: number, collabType: string) {
   if (rupees === 0 && collabType === "barter") return null;
   if (rupees < MIN_DEAL_RUPEES) return `The smallest paid deal is ₹${MIN_DEAL_RUPEES}. Only barter deals can be ₹0.`;
-  if (rupees > MAX_DEAL_RUPEES) return `The largest deal here is ₹${MAX_DEAL_RUPEES.toLocaleString("en-IN")}.`;
   return null;
 }
 export const amount = wholeRupees("the amount");

@@ -56,8 +56,13 @@ export default async function Home() {
 
       <section className="wrap band plain-words"><h2>We connect you. The deal is yours.</h2>
         <div className="stack"><p>We are a platform that introduces creators and brands. We are not a party to your agreement. If either side does not pay or does not do the work, we cannot recover the money or finish the work for you.</p>
-          <p><Link href="/terms">Read the terms</Link></p>
-          {!viewer && <p className="row"><Link className="btn" href="/login?new=1">Join as a creator</Link><Link className="btn plain" href="/login?new=1">Join as a brand</Link></p>}</div></section>
+          <p><Link href="/terms">Read the terms</Link></p></div></section>
+
+      {!viewer && <section className="wrap band joins" aria-label="Join">
+        <div><h2>I create.</h2><p>For influencers, models and artists. Set your price in private and let brands come to you.{places > 0 && ` The first ${LAUNCH_OFFER.creators} get Premium free for ${LAUNCH_OFFER.months} months.`}</p>
+          <Link className="btn light" href="/login?new=1&as=creator">Join as a creator</Link></div>
+        <div><h2>I hire.</h2><p>For businesses and agencies. Search by budget, make an offer, or post a campaign.</p>
+          <Link className="btn light" href="/login?new=1&as=brand">Join as a brand</Link></div></section>}
     </main>
   );
 }

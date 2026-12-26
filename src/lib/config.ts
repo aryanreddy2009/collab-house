@@ -14,7 +14,6 @@ export const NO_COMMISSION_RUPEES = 1500;
 export const LAUNCH_OFFER = { creators: 100, months: 3 };
 
 export const MIN_DEAL_RUPEES = 100;
-export const MAX_DEAL_RUPEES = 5_000_000;
 
 export const FREE = { applicationsPerMonth: 5, portfolioItems: 3 };
 export const PREMIUM = { portfolioItems: 12 };

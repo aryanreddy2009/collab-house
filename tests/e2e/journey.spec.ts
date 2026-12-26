@@ -26,13 +26,14 @@ test("a creator and a brand meet, agree and stay private", async ({ browser }) =
   watch(c); watch(b);
 
   // The creator joins by phone.
-  await c.goto("/login"); await c.getByRole("button", { name: "Phone number" }).click();
+  await c.goto("/"); await c.locator(".joins").getByRole("link", { name: "Join as a creator" }).click();
+  await expect(c.getByRole("heading", { name: "Join as a creator" })).toBeVisible(); await c.getByRole("button", { name: "Phone number" }).click();
   await c.getByLabel("Mobile number").fill("98765 43210"); await c.getByRole("button", { name: "Send code" }).click();
   await expect.poll(() => log.match(/to=\+919876543210 code=(\d{6})/)?.[1]).toBeTruthy();
   await c.getByLabel("Code sent to").fill("000000"); await c.getByRole("button", { name: "Confirm code" }).click();
   await expect(c.getByRole("alert").filter({ hasText: /\w/ })).toBeVisible();
   await c.getByLabel("Code sent to").fill(log.match(/to=\+919876543210 code=(\d{6})/)![1]!); await c.getByRole("button", { name: "Confirm code" }).click();
-  await c.waitForURL("**/welcome"); await c.getByRole("link", { name: "Continue as a creator" }).click();
+  await c.waitForURL("**/welcome?as=creator");
   await c.getByLabel("Name shown").fill("Asha Test"); await c.locator("[name=kind]").selectOption("model");
   await c.getByLabel("Headline").fill("Runway and print, based in Pune"); await c.getByLabel("City").fill("Pune"); await c.locator("[name=state]").selectOption("Maharashtra");
   await c.getByLabel("Lowest price").fill("43217"); await c.getByLabel("Highest price").fill("87653");

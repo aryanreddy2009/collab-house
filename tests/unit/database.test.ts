@@ -43,6 +43,13 @@ describe("private asking range", () => {
     expect(await names({ budget: "43217" })).toEqual(["cheap", "priv"]);
     expect(await names({ budget: "43216" })).toEqual(["cheap", "priv"]);
   });
+  it("has budgets above 10 lakh", async () => {
+    const id = await creator("star", 20_00_000, 90_00_000);
+    expect(await names({ budget: "1000000" })).not.toContain("star");
+    expect(await names({ budget: "2500000" })).toContain("star");
+    expect(await names({})).toContain("star");
+    await db.delete(s.creatorProfile).where(eq(s.creatorProfile.id, id));
+  });
   it("ignores the budget filter for people who are not brands", async () => {
     expect(await names({ budget: "10000" }, false)).toEqual(["cheap", "priv"]);
   });

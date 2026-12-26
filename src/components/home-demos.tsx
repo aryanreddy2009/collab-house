@@ -7,18 +7,19 @@ import { tone } from "@/lib/tone";
 
 // Made-up people for the demonstration. Real prices never reach a page like this.
 const PEOPLE = [
-  ["Meera", "Fashion, Hyderabad", 35_000], ["Kabir", "Food, Lucknow", 12_000], ["Tara", "Model, Mumbai", 25_000],
+  ["Zoya", "Film, Hyderabad", 1_800_000], ["Kabir", "Food, Lucknow", 12_000], ["Tara", "Model, Mumbai", 25_000],
   ["Arjun", "Technology, Bengaluru", 120_000], ["Nisha", "Beauty, Pune", 4_000], ["Ira", "Finance, Delhi", 60_000],
 ] as const;
 
 export function PrivacyDemo() {
   const [i, setI] = useState(2);
-  const budget = Number(BUDGETS[i]![0]);
+  const budget = i < BUDGETS.length ? Number(BUDGETS[i]![0]) : Infinity; // the last stop has no limit
+  const said = i < BUDGETS.length ? `Under ${rupees(budget)}` : "Any budget";
   const fits = PEOPLE.filter((p) => p[2] <= budget).length;
   return (
     <div className="privacy">
-      <label className="budget"><span className="budget-value">Under {rupees(budget)}</span>
-        <input type="range" min={0} max={BUDGETS.length - 1} value={i} onChange={(e) => setI(Number(e.target.value))} aria-label="Budget" aria-valuetext={`Under ${rupees(budget)}`} style={{ "--fill": `${(i / (BUDGETS.length - 1)) * 100}%` } as React.CSSProperties} />
+      <label className="budget"><span className="budget-value">{said}</span>
+        <input type="range" min={0} max={BUDGETS.length} value={i} onChange={(e) => setI(Number(e.target.value))} aria-label="Budget" aria-valuetext={said} style={{ "--fill": `${(i / BUDGETS.length) * 100}%` } as React.CSSProperties} />
         <span className="budget-note" aria-live="polite">{fits} of {PEOPLE.length} example creators fit</span></label>
       <ul className="people">{PEOPLE.map(([name, what, min]) => (
         <li key={name} className={min <= budget ? "" : "out"}>
@@ -45,7 +46,7 @@ function Rolling({ value }: { value: number }) {
   }, [value]);
   return <>{paise(shown)}</>;
 }
-const AMOUNTS = [500, 1000, 1500, 2000, 3000, 5000, 7500, 10_000, 15_000, 20_000, 30_000, 40_000, 50_000, 75_000, 100_000, 150_000, 200_000, 300_000, 500_000];
+const AMOUNTS = [500, 1000, 1500, 2000, 3000, 5000, 7500, 10_000, 15_000, 20_000, 30_000, 40_000, 50_000, 75_000, 100_000, 150_000, 200_000, 300_000, 500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000];
 
 export function FeeDemo() {
   const [i, setI] = useState(12), [cover, setCover] = useState(false), [premium, setPremium] = useState(false);

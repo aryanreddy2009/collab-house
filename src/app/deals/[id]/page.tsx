@@ -17,6 +17,8 @@ import { getOwnRate } from "@/lib/rates";
 import { isPremium, requireMember } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "Deal" };
+/** Razorpay's usual top amount for one card or net banking payment. UPI allows less. */
+const ONE_PAYMENT_PAISE = 500_000_00;
 const EVENTS: Record<string, string> = {
   offer: "made an offer", counter: "named a new price", accept: "accepted", decline: "declined", cancel: "cancelled",
   deliver: "marked the work as delivered", complete: "confirmed the work", cover: "agreed to pay the creator’s commission",
@@ -73,7 +75,7 @@ export default async function Deal({ params }: PageProps<"/deals/[id]">) {
         {can.includes("accept") && <Form action={dealStep} submit={d.amountPaise ? `Accept ${paise(d.amountPaise)}` : "Accept"}>{id}<input type="hidden" name="step" value="accept" /><input type="hidden" name="expectedPaise" value={d.amountPaise} /><input type="hidden" name="expectedCommissionPaise" value={f.commissionPaise} />
           <label className="check small"><input type="checkbox" name="understand" required /><span>I understand this agreement is with {other.name}. {SITE_NAME} is not a party to it and cannot recover money or work if they let me down.</span></label></Form>}
         {can.includes("counter") && <Form action={dealStep} submit="Send new price" tone="plain">{id}<input type="hidden" name="step" value="counter" /><Field label="Or name another price (₹)"><input name="amount" inputMode="numeric" required /></Field></Form>}
-        {canPay(d, side) && <><PayDeal dealId={d.id} label={`Pay ${paise(f.brandPaysPaise)}`} siteName={SITE_NAME} /><p className="small soft">Razorpay sends the creator’s share to them as soon as it can. We do not hold it until the work is done, so pay only when you are ready.</p></>}
+        {canPay(d, side) && <><PayDeal dealId={d.id} label={`Pay ${paise(f.brandPaysPaise)}`} siteName={SITE_NAME} /><p className="small soft">Razorpay sends the creator’s share to them as soon as it can. We do not hold it until the work is done, so pay only when you are ready.</p>{f.brandPaysPaise > ONE_PAYMENT_PAISE && <p className="note small">Cards and net banking usually allow up to {paise(ONE_PAYMENT_PAISE)} in one payment, so this payment may be refused. Ask your bank, or <Link href="/contact">contact us</Link> first.</p>}</>}
         {can.includes("deliver") && <Form action={dealStep} submit="Mark as delivered">{id}<input type="hidden" name="step" value="deliver" /><Field label="Link to the work (optional)"><input name="link" placeholder="https://" /></Field></Form>}
         {["paid", "accepted"].includes(d.status) && side === "creator" && <p className="small soft">Paid work must be labelled as an ad. Use your platform’s paid partnership label, or write “Ad” where people see it first.</p>}
         {can.includes("complete") && <Step dealId={d.id} step="complete" text="Confirm the work is done" tone="" />}

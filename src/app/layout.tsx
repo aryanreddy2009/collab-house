@@ -39,7 +39,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
         <footer className="foot"><div className="wrap cols">
           <div className="stack"><p className="brandmark" style={{ color: "#fff" }}><Mark />{SITE_NAME}</p>
             <p className="small" style={{ maxWidth: "52ch" }}>We are a platform that introduces creators and brands. We are not a party to their deals, we do not guarantee payment or work, and we cannot recover money if either side does not pay. <Link href="/terms">Read the terms</Link>.</p></div>
-          <ul><li><Link href="/creators">Find creators</Link></li><li><Link href="/campaigns">Find campaigns</Link></li><li><Link href="/premium">Creator Premium</Link></li></ul>
+          <ul><li><Link href="/creators">Find creators</Link></li><li><Link href="/campaigns">Find campaigns</Link></li><li><Link href="/premium">Creator Premium</Link></li>{!v && <li><Link href="/login?new=1&as=creator">Join as a creator</Link></li>}</ul>
           <ul><li><Link href="/terms">Terms</Link></li><li><Link href="/privacy">Privacy</Link></li><li><Link href="/refunds">Refunds and cancellation</Link></li><li><Link href="/contact">Contact and complaints</Link></li></ul>
         </div></footer>
       </body>

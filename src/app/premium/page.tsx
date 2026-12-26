@@ -34,7 +34,7 @@ export default async function Premium() {
       <div className="scroll"><table><thead><tr><th scope="col">What you get</th><th scope="col">Free</th><th scope="col">Premium</th></tr></thead><tbody>{ROWS.map(([a, b, d]) => <tr key={a}><td>{a}</td><td>{b}</td><td>{d}</td></tr>)}</tbody></table></div>
       {on ? <div className="note stack"><p>{free ? "Your free Premium is on until " : "Premium is on until "}{day(c.premiumUntil!)}{free ? ". It then stops on its own, and you are not charged. You can buy Premium here after that." : renewing ? " and renews on its own." : ". It will not renew."}</p>{renewing && <Form action={stopPremium} submit="Stop renewing" tone="plain" />}</div>
         : c ? <BuyPremium label={`Get Premium for ${rupees(PREMIUM_RUPEES)} a month`} siteName={SITE_NAME} />
-          : v ? <p className="note">Premium is for creator accounts.</p> : <p><Link className="btn" href="/login?new=1">Join as a creator</Link></p>}
+          : v ? <p className="note">Premium is for creator accounts.</p> : <p><Link className="btn" href="/login?new=1&as=creator">Join as a creator</Link></p>}
       <p className="small soft">If you buy Premium, payments repeat every month until you stop them, which you can do here at any time. You keep Premium until the month you paid for ends. Premium makes you easier to find; it does not promise offers or income. See <Link href="/refunds">refunds and cancellation</Link>.</p>
     </main>
   );

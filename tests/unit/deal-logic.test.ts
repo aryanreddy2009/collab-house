@@ -1,3 +1,4 @@
+import { amount, amountError } from "@/lib/forms";
 import { describe, expect, it } from "vitest";
 import { allowedActions, canPay, settle, type DealStatus, type Side } from "@/lib/deal-logic";
 const deal = (status: DealStatus, over = {}) => ({ status, lastOfferBy: "brand" as Side, amountPaise: 50_000_00, brandCoversCommission: false, razorpayOrderId: null, ...over });
@@ -7,6 +8,10 @@ describe("fees", () => {
   it("charges the brand 2%, never under 49 or over 299", () => {
     const fee = (rupees: number) => at(rupees).platformFeePaise;
     expect([100, 2450, 2451, 5000, 14_950, 14_951, 5_000_000].map(fee)).toEqual([49_00, 49_00, 49_02, 100_00, 299_00, 299_00, 299_00]);
+  });
+  it("has no top price", () => {
+    expect(amount.parse("₹25,00,00,000")).toBe(250_000_000); expect(amountError(250_000_000, "reel")).toBeNull();
+    expect(amount.safeParse("12345678901").error?.issues[0]?.message).toContain("too many digits");
   });
   it("charges nothing on barter", () => {
     expect(at(0, true)).toMatchObject({ commissionPaise: 0, platformFeePaise: 0, brandPaysPaise: 0, creatorGetsPaise: 0, percent: 0 });
