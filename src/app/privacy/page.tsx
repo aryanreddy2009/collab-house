@@ -10,6 +10,7 @@ export default function Privacy() {
     <ul><li><strong>Sign-in details:</strong> your email or phone number, or your name, email and account id from Google or Apple. Passwords are stored only in scrambled (hashed) form.</li>
       <li><strong>Your profile:</strong> what you enter, including photos. We remove hidden data such as location from photos.</li>
       <li><strong>Your asking range,</strong> if you are a creator. No other member is shown it.</li>
+      <li><strong>Your audience insights,</strong> if you are a creator and choose to add them. Signed-in brands can see them, with the views and likes of your past work.</li>
       <li><strong>Deals:</strong> offers, messages, prices, and a record of each step.</li>
       <li><strong>Security data:</strong> the internet address and browser of your signed-in devices, and counts that stop abuse.</li></ul>
     <p>Card, UPI and bank details go straight to Razorpay. We never see or store them.</p>

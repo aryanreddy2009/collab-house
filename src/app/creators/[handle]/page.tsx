@@ -48,6 +48,7 @@ export default async function Creator({ params }: PageProps<"/creators/[handle]"
             <p>{label(KINDS, p.kind)} in {p.city}, {p.state}{p.willTravel ? ". Travels for work." : ""}</p>
             <p className="soft">{p.headline}</p>
             <div className="tags">{premium && <Featured />}{p.verified && <Verified />}</div>
+            <p><Link className="btn plain" href={`/creators/${p.handle}/portfolio`}>See portfolio and insights</Link></p>
           </div>
         </div>
         {p.bio && <p className="pre">{p.bio}</p>}
@@ -67,7 +68,7 @@ export default async function Creator({ params }: PageProps<"/creators/[handle]"
           <Form action={reportMember} submit="Send report" tone="plain" clearOnOk><input type="hidden" name="userId" value={p.userId} /><Field label="What is wrong?"><textarea name="reason" required /></Field></Form></div></details>}
       </div>
       <aside className="panel stack">
-        {own ? <><h2>This is your profile</h2><p>Brands see this page. Your asking range is not on it.</p><Link className="btn" href="/profile">Edit profile</Link></>
+        {own ? <><h2>This is your profile</h2><p>Brands see this page. Your asking range is not on it.</p><Link className="btn" href="/profile">Edit profile</Link><p><Link href="/portfolio">Edit portfolio</Link></p></>
           : v?.brand ? <><h2>Make an offer</h2>
             <Form action={sendOffer} submit="Send offer">
               <input type="hidden" name="creatorId" value={p.id} />

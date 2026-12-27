@@ -11,6 +11,8 @@ The look lives in `src/app/globals.css` and the 3D opening scene in `src/compone
 Creator Premium is ₹299 a month. The first 100 creators get it free for three months; it then stops without a charge. Creators' asking ranges are private: they decide who appears in a budget search
 and are never sent to a browser other than the creator's own.
 
+Each creator has a portfolio at `/creators/[handle]/portfolio`, edited at `/portfolio`. Everyone sees the work. Audience insights and the results of past work are only sent to signed-in brands and to the creator; `src/lib/insights.ts` is the only place that reads them.
+
 ## Put it online
 
 1. Sign in to [Render](https://dashboard.render.com) with GitHub and give it access to this repository.

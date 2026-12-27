@@ -2,6 +2,7 @@
 import { hashPassword } from "better-auth/crypto";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
+import sharp from "sharp";
 import * as s from "../src/db/schema";
 import { TERMS_VERSION } from "../src/lib/config";
 
@@ -36,6 +37,15 @@ for (const [name, kind, headline, city, state, niches, collabTypes, languages, p
     topFollowers: followers, willTravel: followers > 90000, premiumUntil: premium ? inDays(25) : null, bio: "This is a made-up profile for trying the site." }).returning();
   await db.insert(s.creatorRate).values({ creatorId: c!.id, minRupees: min, maxRupees: max });
   await db.insert(s.socialAccount).values({ creatorId: c!.id, platform, followers, url: `https://www.${platform}.com/example` });
+  if (!premium) continue;
+  const w = gender === "man" ? 38 : 71;
+  await db.insert(s.creatorInsight).values({ creatorId: c!.id, data: { platforms: { [platform]: { views: Math.round(followers * 0.42), reach: followers * 3, engagement: 4.8 } }, women: w, men: 98 - w,
+    ages: { "13-17": 6, "18-24": 41, "25-34": 36, "35-44": 12, "45+": 5 }, places: [{ name: city, share: 34 }, { name: "Mumbai region", share: 17 }, { name: "Dubai", share: 6 }] } });
+  for (const [i, [title, brandName, collabType, color, height]] of ([["Six looks, one week", "Loom & Lane (demo)", "reel", "#8c2f39", 1000], ["Morning routine", "Chai Stop (demo)", "sponsored-post", "#c9a27c", 640], ["Store opening", null, "store-visit", "#3d4a5c", 800]] as const).entries()) {
+    const data = await sharp({ create: { width: 800, height, channels: 3, background: color } }).webp().toBuffer();
+    const [m] = await db.insert(s.media).values({ ownerId: userId, bytes: data }).returning();
+    await db.insert(s.portfolioItem).values({ creatorId: c!.id, mediaId: m!.id, title, brandName, collabType, views: Math.round(followers * (0.9 - i * 0.2)), likes: Math.round(followers * 0.06) });
+  }
 }
 for (const [first, name, industry, city, state, title, collabType, niche, budget] of [
   ["loom", "Loom & Lane (demo)", "Fashion and apparel", "Hyderabad", "Telangana", "Festive handloom reels", "reel", "fashion", 50000],

@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
+import sharp from "sharp";
 
 /** Runs the built site against an empty test database and walks through it as a creator and a brand. */
 const DATABASE_URL = process.env.TEST_DATABASE_URL ?? "postgres://postgres@127.0.0.1:5433/collab_test";
@@ -47,6 +48,18 @@ test("a creator and a brand meet, agree and stay private", async ({ browser }) =
   await c.waitForURL("**/dashboard"); await shot(c, "creator-dashboard");
   await c.goto("/premium"); await expect(c.getByText("Your free Premium is on until")).toBeVisible(); await shot(c, "premium-free");
 
+  // They fill in their portfolio.
+  await c.goto("/portfolio"); await c.getByLabel("Average views on a post").fill("31,731"); await c.getByLabel("Engagement rate").fill("6.3");
+  await c.getByLabel("Women").fill("71"); await c.getByLabel("Men (%)", { exact: true }).fill("71"); await c.getByLabel("18 to 24").fill("58");
+  await c.getByLabel("Place 1", { exact: true }).fill("Nagpur"); await c.getByLabel("Place 1, share").fill("37");
+  await c.getByRole("button", { name: "Save insights" }).click(); await expect(c.getByText("more than 100%")).toBeVisible();
+  await c.getByLabel("Men (%)", { exact: true }).fill("29"); await c.getByRole("button", { name: "Save insights" }).click(); await expect(c.getByText("Insights saved")).toBeVisible();
+  await c.getByLabel("Title").fill("Monsoon lookbook"); await c.getByLabel("Brand (optional)").fill("Rain Co"); await c.getByLabel("Views (optional)").fill("88321");
+  await c.locator("[name=image]").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: await sharp({ create: { width: 600, height: 750, channels: 3, background: "#7c0a20" } }).png().toBuffer() });
+  await c.getByRole("button", { name: "Add work" }).click(); await expect(c.getByText("1 of 12 shown")).toBeVisible(); await shot(c, "portfolio-edit");
+  await c.getByRole("link", { name: "See your portfolio page" }).click(); await expect(c.getByRole("link", { name: "Edit portfolio" })).toBeVisible();
+  await expect(c.getByText("Nagpur")).toBeVisible(); const folio = new URL(c.url()).pathname;
+
   // The brand joins by email and confirms the address.
   await b.goto("/login?new=1"); await b.getByLabel("Email", { exact: true }).fill("brand@example.com"); await b.getByLabel("Password").fill("a-long-password-1");
   await b.getByRole("button", { name: "Join with email" }).click(); await expect(b.getByText("Check your email")).toBeVisible();
@@ -59,6 +72,8 @@ test("a creator and a brand meet, agree and stay private", async ({ browser }) =
   // Everything the brand's browser receives from here on is searched for the private price.
   const bodies: Promise<string>[] = [];
   b.on("response", (r) => { if (r.url().startsWith("http://localhost:3100")) bodies.push(r.text().catch(() => "")); });
+  await b.goto(folio); await expect(b.getByText("31.7K")).toBeVisible(); await expect(b.getByText("88.3K views")).toBeVisible();
+  await expect(b.getByText("Nagpur")).toBeVisible(); await expect(b.getByText("ask for a screenshot")).toBeVisible();
   await b.goto("/creators?budget=25000"); await expect(b.getByText("No creators match")).toBeVisible();
   await b.goto("/creators?budget=50000&city=pune&kind=model"); await b.getByRole("link", { name: "Asha Test" }).click();
   await b.waitForURL("**/creators/asha-test-*"); await b.locator("[name=collabType]").selectOption("reel"); await b.getByLabel("Title").fill("Festive reels"); await b.getByLabel("Brief").fill("Three reels over two weeks, used on our own page.");
@@ -83,14 +98,19 @@ test("a creator and a brand meet, agree and stay private", async ({ browser }) =
   await x.goto(dealUrl); await expect(x).toHaveURL(/login/); await x.goto("/admin"); await expect(x.getByText("We cannot find that page")).toBeVisible();
   const html = await (await x.request.get(b.url().replace(/deals.*/, "creators?budget=50000"))).text();
   expect(html).toContain("budget filter is not applied"); expect(html).not.toMatch(/43217|9876543210|brand@example/);
+  const open = await (await x.request.get(folio)).text();
+  expect(open).toContain("Monsoon lookbook"); expect(open).toContain("Insights are for brands"); expect(open).not.toMatch(/Nagpur|31\.7|31731|88\.3|88321|6\.3%|43217/);
+  await x.goto("/portfolio"); await expect(x).toHaveURL(/login/);
   for (const path of ["/", "/campaigns", "/brands", "/premium", "/terms", "/privacy", "/refunds", "/contact", "/login"]) expect((await x.goto(path))!.status()).toBe(200);
   await x.setViewportSize({ width: 375, height: 800 });
-  for (const path of ["/", "/creators", "/login", "/premium", "/terms", "/contact"]) { await x.goto(path); expect(await x.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(375); }
+  for (const path of ["/", "/creators", "/login", "/premium", "/terms", "/contact", folio]) { await x.goto(path); expect(await x.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(375); }
+
+  for (const p of [c, b]) { await p.setViewportSize({ width: 375, height: 800 }); for (const path of p === c ? [folio, "/portfolio"] : [folio]) { await p.goto(path); expect(await p.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(375); } }
 
   // Deleting the account removes the profile.
   await b.goto(dealUrl); await b.getByRole("button", { name: "Cancel deal" }).click(); await expect(b.getByRole("strong")).toHaveText("Cancelled");
   await c.goto("/settings"); await c.getByLabel("Type DELETE").fill("DELETE"); await c.getByRole("button", { name: "Delete my account" }).click(); await c.waitForURL("**/?deleted=1");
-  expect((await pool.query("select 1 from creator_rate")).rowCount).toBe(0);
+  for (const table of ["creator_rate", "creator_insight", "portfolio_item"]) expect((await pool.query(`select 1 from ${table}`)).rowCount, table).toBe(0);
   expect(problems).toEqual([]);
 });
 

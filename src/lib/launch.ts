@@ -1,10 +1,9 @@
 import "server-only";
 import { count, eq, sql } from "drizzle-orm";
-import { db, schema } from "@/db";
+import { db, schema, type Tx } from "@/db";
 import { LAUNCH_OFFER } from "./config";
 
 const { creatorProfile, launchPremium } = schema;
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export async function launchPlacesLeft(on: Tx | typeof db = db) {
   const [r] = await on.select({ n: count() }).from(launchPremium);

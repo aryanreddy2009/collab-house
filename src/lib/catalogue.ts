@@ -58,6 +58,8 @@ export const PLATFORM_HOSTS: Record<string, string[]> = {
   pinterest: ["pinterest.com"], moj: ["mojapp.in"], sharechat: ["sharechat.com"], telegram: ["t.me"], twitch: ["twitch.tv"],
 };
 
+export const AGE_BANDS: readonly Pair[] = [["13-17", "13 to 17"], ["18-24", "18 to 24"], ["25-34", "25 to 34"], ["35-44", "35 to 44"], ["45+", "45 and over"]];
+
 export const LANGUAGES: readonly Pair[] = [
   "Hindi", "English", "Telugu", "Tamil", "Kannada", "Malayalam", "Marathi", "Bengali", "Gujarati", "Punjabi", "Odia",
   "Assamese", "Urdu", "Konkani", "Bhojpuri",

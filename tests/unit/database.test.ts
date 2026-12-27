@@ -5,6 +5,7 @@ import { db, schema as s } from "@/db";
 import { POST as webhook } from "@/app/api/webhooks/razorpay/route";
 import { actOnDeal, getDealFor, startDeal } from "@/lib/deals";
 import { storeImage } from "@/lib/images";
+import { getInsights, readInsights, saveInsights } from "@/lib/insights";
 import { giveLaunchPremium, launchPlacesLeft } from "@/lib/launch";
 import { withinLimit } from "@/lib/limit";
 import { openDealPayment, syncOrder, syncSubscription } from "@/lib/payments";
@@ -29,6 +30,34 @@ beforeAll(async () => {
 });
 afterEach(() => vi.unstubAllGlobals());
 const names = async (q: object, brand = true) => (await searchCreators(creatorFilters.parse(q), brand)).rows.map((r) => r.handle).sort();
+
+describe("creator insights", () => {
+  const form = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f; };
+  const read = (o: Record<string, string>) => readInsights(form(o), ["instagram"]);
+  const person = (o: object) => ({ acceptedTerms: true, creator: null, brand: null, ...o }) as unknown as Viewer;
+
+  it("reads what was filled in and leaves the rest out", () => {
+    expect(read({ views_instagram: "31,700", engagement_instagram: "4.56%", views_youtube: "9", women: "0", "age_18-24": "61", place_0: "Pune", share_0: "20", place_1: "Mumbai", share_1: "35" }).data)
+      .toEqual({ platforms: { instagram: { views: 31700, engagement: 4.6 } }, women: 0, ages: { "18-24": 61 }, places: [{ name: "Mumbai", share: 35 }, { name: "Pune", share: 20 }] });
+    expect(read({}).data).toBeNull();
+  });
+  it("refuses figures that cannot be true", () => {
+    for (const bad of [{ women: "60", men: "60" }, { women: "101" }, { "age_18-24": "80", "age_25-34": "80" }, { views_instagram: "-5" }, { views_instagram: "1.5" }, { reach_instagram: "9999999999" }, { place_0: "Pune" }, { share_0: "20" }, { place_0: "Pune", share_0: "70", place_1: "Mumbai", share_1: "70" }])
+      expect(read(bad as unknown as Record<string, string>).error, JSON.stringify(bad)).toBeTruthy();
+  });
+  it("shows them only to brands and to the creator", async () => {
+    await saveInsights(creatorId, read({ views_instagram: "31700" }).data!);
+    const see = (v: Viewer | null) => getInsights(v, creatorId);
+    expect((await see(person({ brand: { id: brandId } })))?.data?.platforms.instagram?.views).toBe(31700);
+    expect((await see(person({ creator: { id: creatorId } })))?.data).toBeTruthy();
+    expect(await see(null)).toBeNull();
+    expect(await see(person({}))).toBeNull();
+    expect(await see(person({ creator: { id: cheapId } }))).toBeNull();
+    expect(await see(person({ brand: { id: brandId }, acceptedTerms: false }))).toBeNull();
+    await saveInsights(creatorId, null);
+    expect((await see(person({ brand: { id: brandId } })))?.data).toBeNull();
+  });
+});
 
 describe("private asking range", () => {
   it("lists who fits the budget", async () => {

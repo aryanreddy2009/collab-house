@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  bigint, boolean, check, customType, date, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
+  bigint, boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
@@ -148,8 +148,28 @@ export const portfolioItem = pgTable("portfolio_item", {
   mediaId: uuid("media_id").notNull().references(() => media.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
   link: text("link"),
+  brandName: text("brand_name"),
+  collabType: text("collab_type"),
+  /** Results of the work. Like creator_insight, these are only for brands. */
+  views: integer("views"),
+  likes: integer("likes"),
   createdAt: createdAt(),
 }, (t) => [index("portfolio_creator_idx").on(t.creatorId)]);
+
+export type Insights = {
+  /** By platform. A creator may leave out any number. */
+  platforms: Record<string, { views?: number; reach?: number; engagement?: number }>;
+  /** Percentages of the audience. */
+  women?: number; men?: number;
+  ages: Record<string, number>;
+  places: { name: string; share: number }[];
+};
+/** Audience figures the creator copied from their own accounts. Only src/lib/insights.ts reads this table. */
+export const creatorInsight = pgTable("creator_insight", {
+  creatorId: uuid("creator_id").primaryKey().references(() => creatorProfile.id, { onDelete: "cascade" }),
+  data: jsonb("data").$type<Insights>().notNull(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
 
 export const profileView = pgTable("profile_view", {
   creatorId: uuid("creator_id").notNull().references(() => creatorProfile.id, { onDelete: "cascade" }),

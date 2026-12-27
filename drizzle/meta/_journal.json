@@ -15,6 +15,13 @@
       "when": 1798305994016,
       "tag": "0001_launch_offer",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798354431197,
+      "tag": "0002_portfolio",
+      "breakpoints": true
     }
   ]
 }

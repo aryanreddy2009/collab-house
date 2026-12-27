@@ -11,7 +11,7 @@ import { cancelPremium } from "@/lib/payments";
 import { setOwnRate } from "@/lib/rates";
 import { getViewer, type Viewer } from "@/lib/viewer";
 
-const { user, creatorProfile, brandProfile, socialAccount, consent, deal, session, account, media, creatorRate, portfolioItem, payoutAccount } = schema;
+const { user, creatorProfile, brandProfile, socialAccount, consent, deal, session, account, media, creatorInsight, creatorRate, portfolioItem, payoutAccount } = schema;
 
 const slug = (name: string) =>
   (name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "member") +
@@ -146,6 +146,7 @@ export async function deleteAccount(_: Result, form: FormData): Promise<Result> 
       const c = v.creator.id;
       await tx.delete(creatorRate).where(eq(creatorRate.creatorId, c));
       await tx.delete(socialAccount).where(eq(socialAccount.creatorId, c));
+      await tx.delete(creatorInsight).where(eq(creatorInsight.creatorId, c));
       await tx.delete(portfolioItem).where(eq(portfolioItem.creatorId, c));
       await tx.delete(payoutAccount).where(eq(payoutAccount.creatorId, c));
       await tx.update(creatorProfile).set({ published: false, displayName: "Deleted member", handle: `deleted-${c}`, headline: "", bio: "",

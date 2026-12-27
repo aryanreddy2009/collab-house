@@ -24,7 +24,7 @@ export default async function Dashboard() {
   return (
     <main id="main" className="wrap">
       <div className="row between"><h1>{v.creator?.displayName ?? v.brand?.name}</h1><div className="row">
-        <Link className="btn plain" href="/profile">Edit profile</Link>{v.brand && <Link className="btn" href="/campaigns/new">Post a campaign</Link>}</div></div>
+        <Link className="btn plain" href="/profile">Edit profile</Link>{v.creator && <Link className="btn" href="/portfolio">Edit portfolio</Link>}{v.brand && <Link className="btn" href="/campaigns/new">Post a campaign</Link>}</div></div>
       {v.creator && <CreatorBits />}
       <section className="section stack"><h2>Deals</h2>
         {deals.length ? <ul className="lines">{deals.map(({ deal: d, creator, brand }) => <li key={d.id} className="row between" style={{ alignItems: "flex-start" }}>
